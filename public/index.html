@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aviator Predictor</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Login Screen -->
+        <div id="loginScreen" class="screen active">
+            <div class="login-container">
+                <div class="logo">
+                    <i class="fas fa-plane-departure"></i>
+                    <h1>Aviator Predictor</h1>
+                    <p>v4.0</p>
+                </div>
+                <form id="loginForm" class="login-form">
+                    <div class="input-group">
+                        <input type="email" id="email" placeholder="Enter Email" required>
+                    </div>
+                    <div class="input-group">
+                        <input type="password" id="password" placeholder="Enter Password" required>
+                    </div>
+                    <button type="submit" class="btn-login">Sign In</button>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Dashboard Screen -->
+        <div id="dashboardScreen" class="screen">
+            <div class="dashboard-header">
+                <h1>Aviator Predictor</h1>
+                <div class="header-actions">
+                    <button id="transactionsBtn" class="btn-icon" title="Live Transactions">
+                        <i class="fas fa-receipt"></i>
+                    </button>
+                    <button id="logoutBtn" class="btn-icon" title="Logout">
+                        <i class="fas fa-right-from-bracket"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <div class="dashboard-content">
+                <div class="predictor-container">
+                    <div class="predictor-header">
+                        <h2>Predictor</h2>
+                        <span class="version">v12.0.5</span>
+                    </div>
+                    
+                    <div class="graph-container">
+                        <canvas id="aviatorCanvas"></canvas>
+                        <div class="multiplier-display">1.00x</div>
+                        <div class="airplane-icon">
+                            <i class="fas fa-plane"></i>
+                        </div>
+                    </div>
+                    
+                    <button id="nextGameBtn" class="btn-next-game">NEXT GAME</button>
+                </div>
+                
+                <div class="deposit-container">
+                    <h2>Deposit to Predict</h2>
+                    <div class="deposit-options">
+                        <button class="deposit-btn" data-amount="50" data-duration="2">50 KSH</button>
+                        <button class="deposit-btn" data-amount="100" data-duration="5">100 KSH</button>
+                        <button class="deposit-btn" data-amount="250" data-duration="15">250 KSH</button>
+                        <button class="deposit-btn" data-amount="700" data-duration="37">700 KSH</button>
+                        <button class="deposit-btn" data-amount="1500" data-duration="70">1500 KSH</button>
+                        <button class="deposit-btn" data-amount="5000" data-duration="300">5000 KSH</button>
+                        <button class="deposit-btn" data-amount="10000" data-duration="43200">10000 KSH</button>
+                    </div>
+                </div>
+                
+                <div class="telegram-info">
+                    <p><i class="fab fa-telegram"></i> Telegram: <span>@legit_aviator_predictor</span></p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Transactions Modal -->
+        <div id="transactionsModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>Live Transactions</h2>
+                    <button id="closeTransactionsBtn" class="btn-close"><i class="fas fa-times"></i></button>
+                </div>
+                <div class="transactions-list"></div>
+            </div>
+        </div>
+        
+        <!-- Payment Modal -->
+        <div id="paymentModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>Complete Payment</h2>
+                    <button id="closePaymentBtn" class="btn-close"><i class="fas fa-times"></i></button>
+                </div>
+                <div class="payment-details">
+                    <p>Amount: <span id="paymentAmount">50 KSH</span></p>
+                    <p>Duration: <span id="paymentDuration">2 min</span></p>
+                </div>
+                <form id="paymentForm" class="payment-form">
+                    <div class="input-group">
+                        <input type="tel" id="phoneNumber" placeholder="Enter Phone Number (+254...)" required>
+                    </div>
+                    <button type="submit" class="btn-primary">Send STK Push</button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <script src="js/main.js"></script>
+</body>
+</html>
