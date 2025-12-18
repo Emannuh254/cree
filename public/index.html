@@ -12,32 +12,49 @@
         <!-- Login/Signup Screen -->
         <div id="authScreen" class="screen active">
             <div class="auth-container">
-                <!-- Coin Animation Background -->
-                <div class="coin-container" id="coinContainer"></div>
-                
                 <div class="auth-content">
                     <div class="logo">
-                        <i class="fas fa-plane-departure"></i>
-                        <h1>Aviator Predictor</h1>
-                        <p>v4.0</p>
+                        <div class="aviator-logo">
+                            <div class="plane-icon">
+                                <i class="fas fa-fighter-jet"></i>
+                            </div>
+                            <div class="logo-text">
+                                <h1>Aviator</h1>
+                                <span>Predictor</span>
+                            </div>
+                        </div>
+                        <p class="version">v4.0</p>
                     </div>
                     
                     <!-- Tab Navigation -->
                     <div class="auth-tabs">
-                        <button id="loginTab" class="tab-btn active">Sign In</button>
-                        <button id="signupTab" class="tab-btn">Sign Up</button>
+                        <button id="loginTab" class="tab-btn active">
+                            <i class="fas fa-sign-in-alt"></i>
+                            Sign In
+                        </button>
+                        <button id="signupTab" class="tab-btn">
+                            <i class="fas fa-user-plus"></i>
+                            Sign Up
+                        </button>
                     </div>
                     
                     <!-- Login Form -->
                     <div id="loginForm" class="auth-form active">
                         <form id="loginFormElement">
                             <div class="input-group">
-                                <input type="email" id="loginEmail" placeholder="Enter Email" required>
+                                <i class="fas fa-envelope input-icon"></i>
+                                <input type="email" id="loginEmail" placeholder="Enter your email" required>
+                                <span class="input-border"></span>
                             </div>
                             <div class="input-group">
-                                <input type="password" id="loginPassword" placeholder="Enter Password" required>
+                                <i class="fas fa-lock input-icon"></i>
+                                <input type="password" id="loginPassword" placeholder="Enter your password" required>
+                                <span class="input-border"></span>
                             </div>
-                            <button type="submit" class="btn-auth">Sign In</button>
+                            <button type="submit" class="btn-auth">
+                                <span class="btn-text">Sign In</span>
+                                <i class="fas fa-arrow-right"></i>
+                            </button>
                         </form>
                     </div>
                     
@@ -45,15 +62,24 @@
                     <div id="signupForm" class="auth-form">
                         <form id="signupFormElement">
                             <div class="input-group">
-                                <input type="email" id="signupEmail" placeholder="Enter Email" required>
+                                <i class="fas fa-envelope input-icon"></i>
+                                <input type="email" id="signupEmail" placeholder="Enter your email" required>
+                                <span class="input-border"></span>
                             </div>
                             <div class="input-group">
-                                <input type="password" id="signupPassword" placeholder="Enter Password" required>
+                                <i class="fas fa-lock input-icon"></i>
+                                <input type="password" id="signupPassword" placeholder="Create password" required>
+                                <span class="input-border"></span>
                             </div>
                             <div class="input-group">
-                                <input type="password" id="confirmPassword" placeholder="Confirm Password" required>
+                                <i class="fas fa-lock input-icon"></i>
+                                <input type="password" id="confirmPassword" placeholder="Confirm password" required>
+                                <span class="input-border"></span>
                             </div>
-                            <button type="submit" class="btn-auth">Sign Up</button>
+                            <button type="submit" class="btn-auth">
+                                <span class="btn-text">Sign Up</span>
+                                <i class="fas fa-arrow-right"></i>
+                            </button>
                         </form>
                     </div>
                     
@@ -71,7 +97,7 @@
                         <i class="fas fa-receipt"></i>
                     </button>
                     <button id="logoutBtn" class="btn-icon" title="Logout">
-                        <i class="fas fa-right-from-bracket"></i>
+                        <i class="fas fa-sign-out-alt"></i>
                     </button>
                 </div>
             </div>
@@ -87,23 +113,47 @@
                         <canvas id="aviatorCanvas"></canvas>
                         <div class="multiplier-display">1.00x</div>
                         <div class="airplane-icon">
-                            <i class="fas fa-plane"></i>
+                            <i class="fas fa-fighter-jet"></i>
                         </div>
                     </div>
                     
-                    <button id="nextGameBtn" class="btn-next-game">NEXT GAME</button>
+                    <button id="nextGameBtn" class="btn-next-game">
+                        <i class="fas fa-play"></i>
+                        NEXT GAME
+                    </button>
                 </div>
                 
                 <div class="deposit-container">
                     <h2>Deposit to Predict</h2>
                     <div class="deposit-options">
-                        <button class="deposit-btn" data-amount="50" data-duration="2">50 KSH</button>
-                        <button class="deposit-btn" data-amount="100" data-duration="5">100 KSH</button>
-                        <button class="deposit-btn" data-amount="250" data-duration="15">250 KSH</button>
-                        <button class="deposit-btn" data-amount="700" data-duration="37">700 KSH</button>
-                        <button class="deposit-btn" data-amount="1500" data-duration="70">1500 KSH</button>
-                        <button class="deposit-btn" data-amount="5000" data-duration="300">5000 KSH</button>
-                        <button class="deposit-btn" data-amount="10000" data-duration="43200">10000 KSH</button>
+                        <button class="deposit-btn" data-amount="50" data-duration="2">
+                            <span class="amount">50</span>
+                            <span class="currency">KSH</span>
+                        </button>
+                        <button class="deposit-btn" data-amount="100" data-duration="5">
+                            <span class="amount">100</span>
+                            <span class="currency">KSH</span>
+                        </button>
+                        <button class="deposit-btn" data-amount="250" data-duration="15">
+                            <span class="amount">250</span>
+                            <span class="currency">KSH</span>
+                        </button>
+                        <button class="deposit-btn" data-amount="700" data-duration="37">
+                            <span class="amount">700</span>
+                            <span class="currency">KSH</span>
+                        </button>
+                        <button class="deposit-btn" data-amount="1500" data-duration="70">
+                            <span class="amount">1500</span>
+                            <span class="currency">KSH</span>
+                        </button>
+                        <button class="deposit-btn" data-amount="5000" data-duration="300">
+                            <span class="amount">5000</span>
+                            <span class="currency">KSH</span>
+                        </button>
+                        <button class="deposit-btn" data-amount="10000" data-duration="43200">
+                            <span class="amount">10000</span>
+                            <span class="currency">KSH</span>
+                        </button>
                     </div>
                 </div>
                 
@@ -118,7 +168,9 @@
             <div class="modal-content">
                 <div class="modal-header">
                     <h2>Live Transactions</h2>
-                    <button id="closeTransactionsBtn" class="btn-close"><i class="fas fa-times"></i></button>
+                    <button id="closeTransactionsBtn" class="btn-close">
+                        <i class="fas fa-times"></i>
+                    </button>
                 </div>
                 <div class="transactions-list"></div>
             </div>
@@ -129,7 +181,9 @@
             <div class="modal-content">
                 <div class="modal-header">
                     <h2>Complete Payment</h2>
-                    <button id="closePaymentBtn" class="btn-close"><i class="fas fa-times"></i></button>
+                    <button id="closePaymentBtn" class="btn-close">
+                        <i class="fas fa-times"></i>
+                    </button>
                 </div>
                 <div class="payment-details">
                     <p>Amount: <span id="paymentAmount">50 KSH</span></p>
@@ -137,9 +191,14 @@
                 </div>
                 <form id="paymentForm" class="payment-form">
                     <div class="input-group">
+                        <i class="fas fa-phone input-icon"></i>
                         <input type="tel" id="phoneNumber" placeholder="Enter Phone Number (+254...)" required>
+                        <span class="input-border"></span>
                     </div>
-                    <button type="submit" class="btn-primary">Send STK Push</button>
+                    <button type="submit" class="btn-primary">
+                        <i class="fas fa-paper-plane"></i>
+                        Send STK Push
+                    </button>
                 </form>
             </div>
         </div>

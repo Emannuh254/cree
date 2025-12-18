@@ -1,17 +1,17 @@
 #!/bin/bash
 
 # =================================================================
-# Aviator Predictor App Setup Script (Enhanced with Sign-up)
+# Aviator Predictor App Setup Script (Fixed & Modernized)
 # This script creates all necessary files and folders in the
 # current directory where it is run.
 # =================================================================
 
-echo "🚀 Starting Enhanced Aviator Predictor App Setup..."
+echo "🚀 Starting Fixed & Modernized Aviator Predictor App Setup..."
 echo "----------------------------------------------------"
 
 # 1. Create directory structure in the current directory
 echo "📁 Creating directory structure..."
-mkdir -p public/{css,js,images} database
+mkdir -p public/{css,js,images} database logs
 if [ $? -eq 0 ]; then
     echo "✅ Directories created successfully."
 else
@@ -19,7 +19,7 @@ else
     exit 1
 fi
 
-# 2. Create package.json
+# 2. Create package.json (without installing dependencies)
 echo "📄 Creating package.json..."
 cat > package.json << 'EOF'
 {
@@ -61,10 +61,13 @@ JWT_SECRET=your_jwt_secret_key_here
 
 # Server Port
 PORT=3000
+
+# Debug Mode
+DEBUG=true
 EOF
 echo "✅ .env.example created."
 
-# 4. Create the backend server file (index.js)
+# 4. Create the backend server file (index.js) with enhanced logging
 echo "📄 Creating backend server (index.js)..."
 cat > index.js << 'EOF'
 const express = require('express');
@@ -75,6 +78,7 @@ const axios = require('axios');
 const path = require('path');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
+const fs = require('fs');
 
 // Load environment variables
 dotenv.config();
@@ -83,144 +87,206 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+// Create logs directory if it doesn't exist
+const logsDir = path.join(__dirname, 'logs');
+if (!fs.existsSync(logsDir)) {
+    fs.mkdirSync(logsDir);
+}
+
+// Logger function
+const logger = (level, message, data = null) => {
+    const timestamp = new Date().toISOString();
+    const logEntry = {
+        timestamp,
+        level,
+        message,
+        data
+    };
+    
+    // Log to console
+    console.log(`[${timestamp}] ${level.toUpperCase()}: ${message}`, data || '');
+    
+    // Log to file
+    const logFile = path.join(logsDir, 'app.log');
+    fs.appendFileSync(logFile, JSON.stringify(logEntry) + '\n');
+};
+
 // Middleware
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Database connection
+// Database connection with error handling
 const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
+    connectionString: process.env.DATABASE_URL,
+});
+
+// Test database connection
+pool.connect((err, client, release) => {
+    if (err) {
+        logger('error', 'Database connection failed', { error: err.message });
+        return console.error('Error acquiring client', err.stack);
+    }
+    logger('info', 'Database connected successfully');
+    release();
 });
 
 // Authentication middleware
 const authenticateToken = (req, res, next) => {
-  const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1];
-  
-  if (!token) {
-    return res.status(401).json({ success: false, message: 'Authentication required' });
-  }
-  
-  jwt.verify(token, process.env.JWT_SECRET, (err, user) => {
-    if (err) {
-      return res.status(403).json({ success: false, message: 'Invalid or expired token' });
+    logger('debug', 'Authenticating token', { path: req.path });
+    
+    const authHeader = req.headers['authorization'];
+    const token = authHeader && authHeader.split(' ')[1];
+    
+    if (!token) {
+        logger('warn', 'No token provided', { path: req.path });
+        return res.status(401).json({ success: false, message: 'Authentication required' });
     }
-    req.user = user;
-    next();
-  });
+    
+    jwt.verify(token, process.env.JWT_SECRET, (err, user) => {
+        if (err) {
+            logger('error', 'Token verification failed', { error: err.message });
+            return res.status(403).json({ success: false, message: 'Invalid or expired token' });
+        }
+        logger('debug', 'Token verified successfully', { userId: user.id });
+        req.user = user;
+        next();
+    });
 };
 
 // --- API Routes ---
 
 // User Registration
 app.post('/api/register', async (req, res) => {
-  const { email, password } = req.body;
-  if (!email || !password) {
-    return res.status(400).json({ success: false, message: 'Email and password are required' });
-  }
-  try {
-    const userExists = await pool.query('SELECT id FROM users WHERE email = $1', [email]);
-    if (userExists.rows.length > 0) {
-      return res.status(409).json({ success: false, message: 'User already exists' });
+    const { email, password } = req.body;
+    logger('info', 'Registration attempt', { email });
+    
+    if (!email || !password) {
+        logger('warn', 'Registration missing fields', { email: !!email, password: !!password });
+        return res.status(400).json({ success: false, message: 'Email and password are required' });
     }
     
-    // Hash password
-    const saltRounds = 10;
-    const hashedPassword = await bcrypt.hash(password, saltRounds);
-    
-    const newUser = await pool.query(
-      'INSERT INTO users (email, password) VALUES ($1, $2) RETURNING id, email',
-      [email, hashedPassword]
-    );
-    
-    // Create JWT token
-    const token = jwt.sign({ id: newUser.rows[0].id, email: newUser.rows[0].email }, process.env.JWT_SECRET, { expiresIn: '24h' });
-    
-    res.status(201).json({ 
-      success: true, 
-      message: 'User registered successfully', 
-      user: { id: newUser.rows[0].id, email: newUser.rows[0].email },
-      token
-    });
-  } catch (error) {
-    console.error('Registration Error:', error);
-    res.status(500).json({ success: false, message: 'Server error during registration' });
-  }
+    try {
+        const userExists = await pool.query('SELECT id FROM users WHERE email = $1', [email]);
+        if (userExists.rows.length > 0) {
+            logger('warn', 'Registration failed - user exists', { email });
+            return res.status(409).json({ success: false, message: 'User already exists' });
+        }
+        
+        // Hash password
+        const saltRounds = 10;
+        const hashedPassword = await bcrypt.hash(password, saltRounds);
+        
+        const newUser = await pool.query(
+            'INSERT INTO users (email, password) VALUES ($1, $2) RETURNING id, email',
+            [email, hashedPassword]
+        );
+        
+        // Create JWT token
+        const token = jwt.sign({ id: newUser.rows[0].id, email: newUser.rows[0].email }, process.env.JWT_SECRET, { expiresIn: '24h' });
+        
+        logger('info', 'Registration successful', { userId: newUser.rows[0].id, email });
+        
+        res.status(201).json({ 
+            success: true, 
+            message: 'User registered successfully', 
+            user: { id: newUser.rows[0].id, email: newUser.rows[0].email },
+            token
+        });
+    } catch (error) {
+        logger('error', 'Registration error', { error: error.message, stack: error.stack });
+        res.status(500).json({ success: false, message: 'Server error during registration' });
+    }
 });
 
 // User Login
 app.post('/api/login', async (req, res) => {
-  const { email, password } = req.body;
-  if (!email || !password) {
-    return res.status(400).json({ success: false, message: 'Email and password are required' });
-  }
-  try {
-    const user = await pool.query('SELECT id, email, password FROM users WHERE email = $1', [email]);
-    if (user.rows.length === 0) {
-      return res.status(401).json({ success: false, message: 'Invalid credentials' });
+    const { email, password } = req.body;
+    logger('info', 'Login attempt', { email });
+    
+    if (!email || !password) {
+        logger('warn', 'Login missing fields', { email: !!email, password: !!password });
+        return res.status(400).json({ success: false, message: 'Email and password are required' });
     }
     
-    // Compare passwords
-    const passwordMatch = await bcrypt.compare(password, user.rows[0].password);
-    if (!passwordMatch) {
-      return res.status(401).json({ success: false, message: 'Invalid credentials' });
+    try {
+        const user = await pool.query('SELECT id, email, password FROM users WHERE email = $1', [email]);
+        if (user.rows.length === 0) {
+            logger('warn', 'Login failed - user not found', { email });
+            return res.status(401).json({ success: false, message: 'Invalid credentials' });
+        }
+        
+        // Compare passwords
+        const passwordMatch = await bcrypt.compare(password, user.rows[0].password);
+        if (!passwordMatch) {
+            logger('warn', 'Login failed - incorrect password', { email });
+            return res.status(401).json({ success: false, message: 'Invalid credentials' });
+        }
+        
+        // Create JWT token
+        const token = jwt.sign({ id: user.rows[0].id, email: user.rows[0].email }, process.env.JWT_SECRET, { expiresIn: '24h' });
+        
+        logger('info', 'Login successful', { userId: user.rows[0].id, email });
+        
+        res.status(200).json({ 
+            success: true, 
+            message: 'Login successful', 
+            user: { id: user.rows[0].id, email: user.rows[0].email },
+            token
+        });
+    } catch (error) {
+        logger('error', 'Login error', { error: error.message, stack: error.stack });
+        res.status(500).json({ success: false, message: 'Server error during login' });
     }
-    
-    // Create JWT token
-    const token = jwt.sign({ id: user.rows[0].id, email: user.rows[0].email }, process.env.JWT_SECRET, { expiresIn: '24h' });
-    
-    res.status(200).json({ 
-      success: true, 
-      message: 'Login successful', 
-      user: { id: user.rows[0].id, email: user.rows[0].email },
-      token
-    });
-  } catch (error) {
-    console.error('Login Error:', error);
-    res.status(500).json({ success: false, message: 'Server error during login' });
-  }
 });
 
 // Lipana STK Push
 app.post('/api/stk-push', authenticateToken, async (req, res) => {
-  const { phone, amount } = req.body;
-  if (!phone || !amount) {
-    return res.status(400).json({ success: false, message: 'Phone number and amount are required' });
-  }
-  if (!/^(\+254|254)/.test(phone)) {
-    return res.status(400).json({ success: false, message: 'Invalid phone number format. Use +254XXXXXXXXX.' });
-  }
-  if (!process.env.LIPANA_SECRET_KEY) {
-    return res.status(500).json({ success: false, message: 'Server is not configured for payments.' });
-  }
-  try {
-    const response = await axios.post(
-      'https://api.lipana.dev/v1/transactions/push-stk',
-      { phone: phone, amount: parseInt(amount, 10) },
-      {
-        headers: {
-          'x-api-key': process.env.LIPANA_SECRET_KEY,
-          'Content-Type': 'application/json'
-        }
-      }
-    );
-    res.status(200).json({ success: true, data: response.data });
-  } catch (error) {
-    console.error('Lipana STK Push Error:', error.response ? error.response.data : error.message);
-    res.status(500).json({ success: false, message: 'Failed to initiate payment. Please try again.' });
-  }
+    const { phone, amount } = req.body;
+    logger('info', 'STK Push attempt', { userId: req.user.id, phone, amount });
+    
+    if (!phone || !amount) {
+        logger('warn', 'STK Push missing fields', { phone: !!phone, amount: !!amount });
+        return res.status(400).json({ success: false, message: 'Phone number and amount are required' });
+    }
+    if (!/^(\+254|254)/.test(phone)) {
+        logger('warn', 'STK Push invalid phone format', { phone });
+        return res.status(400).json({ success: false, message: 'Invalid phone number format. Use +254XXXXXXXXX.' });
+    }
+    if (!process.env.LIPANA_SECRET_KEY) {
+        logger('error', 'STK Push missing Lipana secret key');
+        return res.status(500).json({ success: false, message: 'Server is not configured for payments.' });
+    }
+    try {
+        const response = await axios.post(
+            'https://api.lipana.dev/v1/transactions/push-stk',
+            { phone: phone, amount: parseInt(amount, 10) },
+            {
+                headers: {
+                    'x-api-key': process.env.LIPANA_SECRET_KEY,
+                    'Content-Type': 'application/json'
+                }
+            }
+        );
+        logger('info', 'STK Push successful', { phone, amount, response: response.data });
+        res.status(200).json({ success: true, data: response.data });
+    } catch (error) {
+        logger('error', 'STK Push error', { error: error.message, response: error.response?.data });
+        res.status(500).json({ success: false, message: 'Failed to initiate payment. Please try again.' });
+    }
 });
 
 // Serve the main HTML file for any other route
 app.get('*', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'index.html'));
+    logger('debug', 'Serving index.html', { path: req.path });
+    res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
 // Start server
 app.listen(PORT, () => {
-  console.log(`🚀 Server is running on http://localhost:${PORT}`);
+    logger('info', `Server started successfully`, { port: PORT, environment: process.env.NODE_ENV || 'development' });
+    console.log(`🚀 Server is running on http://localhost:${PORT}`);
 });
 EOF
 echo "✅ index.js created."
@@ -244,8 +310,8 @@ CREATE TABLE IF NOT EXISTS users (
 EOF
 echo "✅ database/setup.sql created."
 
-# 6. Create public HTML file with enhanced sign-up UI
-echo "📄 Creating public HTML file with enhanced sign-up UI..."
+# 6. Create public HTML file with modern UI
+echo "📄 Creating public HTML file with modern UI..."
 cat > public/index.html << 'EOF'
 <!DOCTYPE html>
 <html lang="en">
@@ -261,32 +327,49 @@ cat > public/index.html << 'EOF'
         <!-- Login/Signup Screen -->
         <div id="authScreen" class="screen active">
             <div class="auth-container">
-                <!-- Coin Animation Background -->
-                <div class="coin-container" id="coinContainer"></div>
-                
                 <div class="auth-content">
                     <div class="logo">
-                        <i class="fas fa-plane-departure"></i>
-                        <h1>Aviator Predictor</h1>
-                        <p>v4.0</p>
+                        <div class="aviator-logo">
+                            <div class="plane-icon">
+                                <i class="fas fa-fighter-jet"></i>
+                            </div>
+                            <div class="logo-text">
+                                <h1>Aviator</h1>
+                                <span>Predictor</span>
+                            </div>
+                        </div>
+                        <p class="version">v4.0</p>
                     </div>
                     
                     <!-- Tab Navigation -->
                     <div class="auth-tabs">
-                        <button id="loginTab" class="tab-btn active">Sign In</button>
-                        <button id="signupTab" class="tab-btn">Sign Up</button>
+                        <button id="loginTab" class="tab-btn active">
+                            <i class="fas fa-sign-in-alt"></i>
+                            Sign In
+                        </button>
+                        <button id="signupTab" class="tab-btn">
+                            <i class="fas fa-user-plus"></i>
+                            Sign Up
+                        </button>
                     </div>
                     
                     <!-- Login Form -->
                     <div id="loginForm" class="auth-form active">
                         <form id="loginFormElement">
                             <div class="input-group">
-                                <input type="email" id="loginEmail" placeholder="Enter Email" required>
+                                <i class="fas fa-envelope input-icon"></i>
+                                <input type="email" id="loginEmail" placeholder="Enter your email" required>
+                                <span class="input-border"></span>
                             </div>
                             <div class="input-group">
-                                <input type="password" id="loginPassword" placeholder="Enter Password" required>
+                                <i class="fas fa-lock input-icon"></i>
+                                <input type="password" id="loginPassword" placeholder="Enter your password" required>
+                                <span class="input-border"></span>
                             </div>
-                            <button type="submit" class="btn-auth">Sign In</button>
+                            <button type="submit" class="btn-auth">
+                                <span class="btn-text">Sign In</span>
+                                <i class="fas fa-arrow-right"></i>
+                            </button>
                         </form>
                     </div>
                     
@@ -294,15 +377,24 @@ cat > public/index.html << 'EOF'
                     <div id="signupForm" class="auth-form">
                         <form id="signupFormElement">
                             <div class="input-group">
-                                <input type="email" id="signupEmail" placeholder="Enter Email" required>
+                                <i class="fas fa-envelope input-icon"></i>
+                                <input type="email" id="signupEmail" placeholder="Enter your email" required>
+                                <span class="input-border"></span>
                             </div>
                             <div class="input-group">
-                                <input type="password" id="signupPassword" placeholder="Enter Password" required>
+                                <i class="fas fa-lock input-icon"></i>
+                                <input type="password" id="signupPassword" placeholder="Create password" required>
+                                <span class="input-border"></span>
                             </div>
                             <div class="input-group">
-                                <input type="password" id="confirmPassword" placeholder="Confirm Password" required>
+                                <i class="fas fa-lock input-icon"></i>
+                                <input type="password" id="confirmPassword" placeholder="Confirm password" required>
+                                <span class="input-border"></span>
                             </div>
-                            <button type="submit" class="btn-auth">Sign Up</button>
+                            <button type="submit" class="btn-auth">
+                                <span class="btn-text">Sign Up</span>
+                                <i class="fas fa-arrow-right"></i>
+                            </button>
                         </form>
                     </div>
                     
@@ -320,7 +412,7 @@ cat > public/index.html << 'EOF'
                         <i class="fas fa-receipt"></i>
                     </button>
                     <button id="logoutBtn" class="btn-icon" title="Logout">
-                        <i class="fas fa-right-from-bracket"></i>
+                        <i class="fas fa-sign-out-alt"></i>
                     </button>
                 </div>
             </div>
@@ -336,23 +428,47 @@ cat > public/index.html << 'EOF'
                         <canvas id="aviatorCanvas"></canvas>
                         <div class="multiplier-display">1.00x</div>
                         <div class="airplane-icon">
-                            <i class="fas fa-plane"></i>
+                            <i class="fas fa-fighter-jet"></i>
                         </div>
                     </div>
                     
-                    <button id="nextGameBtn" class="btn-next-game">NEXT GAME</button>
+                    <button id="nextGameBtn" class="btn-next-game">
+                        <i class="fas fa-play"></i>
+                        NEXT GAME
+                    </button>
                 </div>
                 
                 <div class="deposit-container">
                     <h2>Deposit to Predict</h2>
                     <div class="deposit-options">
-                        <button class="deposit-btn" data-amount="50" data-duration="2">50 KSH</button>
-                        <button class="deposit-btn" data-amount="100" data-duration="5">100 KSH</button>
-                        <button class="deposit-btn" data-amount="250" data-duration="15">250 KSH</button>
-                        <button class="deposit-btn" data-amount="700" data-duration="37">700 KSH</button>
-                        <button class="deposit-btn" data-amount="1500" data-duration="70">1500 KSH</button>
-                        <button class="deposit-btn" data-amount="5000" data-duration="300">5000 KSH</button>
-                        <button class="deposit-btn" data-amount="10000" data-duration="43200">10000 KSH</button>
+                        <button class="deposit-btn" data-amount="50" data-duration="2">
+                            <span class="amount">50</span>
+                            <span class="currency">KSH</span>
+                        </button>
+                        <button class="deposit-btn" data-amount="100" data-duration="5">
+                            <span class="amount">100</span>
+                            <span class="currency">KSH</span>
+                        </button>
+                        <button class="deposit-btn" data-amount="250" data-duration="15">
+                            <span class="amount">250</span>
+                            <span class="currency">KSH</span>
+                        </button>
+                        <button class="deposit-btn" data-amount="700" data-duration="37">
+                            <span class="amount">700</span>
+                            <span class="currency">KSH</span>
+                        </button>
+                        <button class="deposit-btn" data-amount="1500" data-duration="70">
+                            <span class="amount">1500</span>
+                            <span class="currency">KSH</span>
+                        </button>
+                        <button class="deposit-btn" data-amount="5000" data-duration="300">
+                            <span class="amount">5000</span>
+                            <span class="currency">KSH</span>
+                        </button>
+                        <button class="deposit-btn" data-amount="10000" data-duration="43200">
+                            <span class="amount">10000</span>
+                            <span class="currency">KSH</span>
+                        </button>
                     </div>
                 </div>
                 
@@ -367,7 +483,9 @@ cat > public/index.html << 'EOF'
             <div class="modal-content">
                 <div class="modal-header">
                     <h2>Live Transactions</h2>
-                    <button id="closeTransactionsBtn" class="btn-close"><i class="fas fa-times"></i></button>
+                    <button id="closeTransactionsBtn" class="btn-close">
+                        <i class="fas fa-times"></i>
+                    </button>
                 </div>
                 <div class="transactions-list"></div>
             </div>
@@ -378,7 +496,9 @@ cat > public/index.html << 'EOF'
             <div class="modal-content">
                 <div class="modal-header">
                     <h2>Complete Payment</h2>
-                    <button id="closePaymentBtn" class="btn-close"><i class="fas fa-times"></i></button>
+                    <button id="closePaymentBtn" class="btn-close">
+                        <i class="fas fa-times"></i>
+                    </button>
                 </div>
                 <div class="payment-details">
                     <p>Amount: <span id="paymentAmount">50 KSH</span></p>
@@ -386,9 +506,14 @@ cat > public/index.html << 'EOF'
                 </div>
                 <form id="paymentForm" class="payment-form">
                     <div class="input-group">
+                        <i class="fas fa-phone input-icon"></i>
                         <input type="tel" id="phoneNumber" placeholder="Enter Phone Number (+254...)" required>
+                        <span class="input-border"></span>
                     </div>
-                    <button type="submit" class="btn-primary">Send STK Push</button>
+                    <button type="submit" class="btn-primary">
+                        <i class="fas fa-paper-plane"></i>
+                        Send STK Push
+                    </button>
                 </form>
             </div>
         </div>
@@ -400,20 +525,24 @@ cat > public/index.html << 'EOF'
 EOF
 echo "✅ public/index.html created."
 
-# 7. Create public CSS file with enhanced sign-up UI and coin animation
-echo "📄 Creating public CSS file with enhanced sign-up UI and coin animation..."
+# 7. Create public CSS file with modern mobile-friendly design
+echo "📄 Creating public CSS file with modern mobile-friendly design..."
 cat > public/css/style.css << 'EOF'
 /* --- Global Styles & Variables --- */
 :root {
     --bg-primary: #0a0a0a;
     --bg-secondary: #1a1a1a;
-    --bg-card: rgba(22, 22, 22, 0.8);
+    --bg-card: rgba(22, 22, 22, 0.95);
     --accent-red: #e94560;
     --accent-red-dark: #b73750;
+    --accent-red-light: #ff6b6b;
     --accent-gold: #ffd700;
     --text-primary: #ffffff;
     --text-secondary: #b0b0b0;
     --border-color: rgba(233, 69, 96, 0.3);
+    --shadow-color: rgba(0, 0, 0, 0.5);
+    --gradient-primary: linear-gradient(135deg, var(--accent-red), var(--accent-red-dark));
+    --gradient-secondary: linear-gradient(135deg, #667eea, #764ba2);
 }
 
 * {
@@ -428,6 +557,7 @@ body {
     color: var(--text-primary);
     line-height: 1.6;
     overflow-x: hidden;
+    min-height: 100vh;
 }
 
 .app-container {
@@ -452,118 +582,152 @@ body {
     align-items: center;
     min-height: 100vh;
     padding: 1rem;
-    background: radial-gradient(circle at center, var(--bg-secondary) 0%, var(--bg-primary) 100%);
+    background: 
+        radial-gradient(circle at 20% 50%, rgba(233, 69, 96, 0.1) 0%, transparent 50%),
+        radial-gradient(circle at 80% 80%, rgba(102, 126, 234, 0.1) 0%, transparent 50%),
+        radial-gradient(circle at 40% 20%, rgba(255, 215, 0, 0.05) 0%, transparent 50%),
+        linear-gradient(135deg, var(--bg-secondary) 0%, var(--bg-primary) 100%);
     overflow: hidden;
 }
 
-/* Coin Animation */
-.coin-container {
+.auth-container::before {
+    content: '';
     position: absolute;
     top: 0;
     left: 0;
-    width: 100%;
-    height: 100%;
-    overflow: hidden;
-    z-index: 1;
+    right: 0;
+    bottom: 0;
+    background: 
+        repeating-linear-gradient(
+            45deg,
+            transparent,
+            transparent 10px,
+            rgba(255, 255, 255, 0.01) 10px,
+            rgba(255, 255, 255, 0.01) 20px
+        );
     pointer-events: none;
-}
-
-.coin {
-    position: absolute;
-    width: 40px;
-    height: 40px;
-    background: linear-gradient(135deg, var(--accent-gold), #ffed4e);
-    border-radius: 50%;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    box-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
-    animation: fall linear infinite;
-    z-index: 1;
-}
-
-.coin::before {
-    content: '$';
-    color: var(--bg-primary);
-    font-weight: bold;
-    font-size: 20px;
-}
-
-@keyframes fall {
-    0% {
-        transform: translateY(-100px) rotate(0deg);
-        opacity: 1;
-    }
-    100% {
-        transform: translateY(calc(100vh + 100px)) rotate(360deg);
-        opacity: 0.8;
-    }
 }
 
 .auth-content {
     position: relative;
     z-index: 2;
     width: 100%;
-    max-width: 400px;
+    max-width: 420px;
     background: var(--bg-card);
-    backdrop-filter: blur(10px);
+    backdrop-filter: blur(20px);
     border: 1px solid var(--border-color);
-    border-radius: 16px;
-    padding: 2rem;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+    border-radius: 24px;
+    padding: 2.5rem;
+    box-shadow: 
+        0 20px 40px var(--shadow-color),
+        0 0 0 1px rgba(255, 255, 255, 0.05);
+    animation: slideUp 0.5s ease-out;
+}
+
+@keyframes slideUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
 }
 
 .logo {
     text-align: center;
-    margin-bottom: 2rem;
+    margin-bottom: 2.5rem;
 }
-.logo i {
-    font-size: 4rem;
-    color: var(--accent-red);
-    margin-bottom: 0.5rem;
-    filter: drop-shadow(0 0 15px var(--accent-red));
+
+.aviator-logo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    margin-bottom: 1rem;
 }
-.logo h1 {
+
+.plane-icon {
+    width: 60px;
+    height: 60px;
+    background: var(--gradient-primary);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.8rem;
+    color: white;
+    box-shadow: 0 8px 20px rgba(233, 69, 96, 0.3);
+    animation: float 3s ease-in-out infinite;
+}
+
+@keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+}
+
+.logo-text h1 {
     font-size: 2.5rem;
-    font-weight: 700;
-    color: var(--text-primary);
+    font-weight: 800;
+    background: var(--gradient-primary);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: -1px;
 }
-.logo p {
-    color: var(--accent-red);
+
+.logo-text span {
+    font-size: 1.2rem;
+    color: var(--text-secondary);
     font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+}
+
+.version {
+    color: var(--accent-red);
+    font-size: 0.9rem;
+    font-weight: 600;
+    opacity: 0.8;
 }
 
 .auth-tabs {
     display: flex;
-    margin-bottom: 1.5rem;
-    border-bottom: 1px solid var(--border-color);
+    margin-bottom: 2rem;
+    background: var(--bg-primary);
+    border-radius: 16px;
+    padding: 0.25rem;
+    position: relative;
 }
 
 .tab-btn {
     flex: 1;
     padding: 1rem;
-    background: none;
+    background: transparent;
     border: none;
     color: var(--text-secondary);
-    font-size: 1rem;
+    font-size: 0.95rem;
     font-weight: 600;
     cursor: pointer;
     transition: all 0.3s ease;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
     position: relative;
+    z-index: 2;
+}
+
+.tab-btn i {
+    font-size: 0.9rem;
 }
 
 .tab-btn.active {
-    color: var(--accent-red);
-}
-
-.tab-btn.active::after {
-    content: '';
-    position: absolute;
-    bottom: -1px;
-    left: 0;
-    width: 100%;
-    height: 2px;
-    background: var(--accent-red);
+    color: var(--text-primary);
+    background: var(--gradient-primary);
+    box-shadow: 0 4px 12px rgba(233, 69, 96, 0.3);
 }
 
 .auth-form {
@@ -572,59 +736,141 @@ body {
 .auth-form.active { display: block; }
 
 .input-group {
-    margin-bottom: 1.5rem;
+    position: relative;
+    margin-bottom: 1.8rem;
 }
+
+.input-icon {
+    position: absolute;
+    left: 1.2rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-secondary);
+    font-size: 1.1rem;
+    transition: color 0.3s ease;
+    z-index: 1;
+}
+
 input {
     width: 100%;
-    padding: 1.2rem;
-    border: 1px solid var(--border-color);
-    border-radius: 12px;
+    padding: 1.2rem 1.2rem 1.2rem 3.5rem;
+    border: 2px solid transparent;
+    border-radius: 16px;
     background: var(--bg-primary);
     color: var(--text-primary);
     font-size: 1rem;
     transition: all 0.3s ease;
+    position: relative;
 }
-input::placeholder { color: var(--text-secondary); }
+
+input::placeholder { 
+    color: var(--text-secondary);
+    opacity: 0.7;
+}
+
 input:focus {
     outline: none;
     border-color: var(--accent-red);
-    box-shadow: 0 0 0 3px rgba(233, 69, 96, 0.2);
+    background: rgba(233, 69, 96, 0.05);
+}
+
+input:focus + .input-border {
+    transform: scaleX(1);
+}
+
+.input-border {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 2px;
+    background: var(--gradient-primary);
+    transform: scaleX(0);
+    transition: transform 0.3s ease;
 }
 
 .btn-auth {
     width: 100%;
-    padding: 1.2rem;
+    padding: 1.3rem;
     border: none;
-    border-radius: 12px;
-    background: linear-gradient(135deg, var(--accent-red), var(--accent-red-dark));
+    border-radius: 16px;
+    background: var(--gradient-primary);
     color: var(--text-primary);
     font-size: 1.1rem;
-    font-weight: 600;
+    font-weight: 700;
     cursor: pointer;
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    transition: all 0.3s ease;
     text-transform: uppercase;
     letter-spacing: 1px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    position: relative;
+    overflow: hidden;
 }
+
+.btn-auth::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+    transition: left 0.5s ease;
+}
+
+.btn-auth:hover::before {
+    left: 100%;
+}
+
 .btn-auth:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 10px 20px rgba(233, 69, 96, 0.3);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 25px rgba(233, 69, 96, 0.4);
+}
+
+.btn-auth:active {
+    transform: translateY(0);
+}
+
+.btn-auth i {
+    transition: transform 0.3s ease;
+}
+
+.btn-auth:hover i {
+    transform: translateX(5px);
 }
 
 .auth-message {
-    margin-top: 1rem;
-    padding: 0.8rem;
-    border-radius: 8px;
+    margin-top: 1.5rem;
+    padding: 1rem;
+    border-radius: 12px;
     text-align: center;
     font-size: 0.9rem;
     display: none;
+    animation: slideDown 0.3s ease;
 }
+
+@keyframes slideDown {
+    from {
+        opacity: 0;
+        transform: translateY(-10px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
 .auth-message.error {
-    background: rgba(233, 69, 96, 0.2);
+    background: rgba(233, 69, 96, 0.1);
     color: var(--accent-red);
     border: 1px solid rgba(233, 69, 96, 0.3);
 }
+
 .auth-message.success {
-    background: rgba(76, 175, 80, 0.2);
+    background: rgba(76, 175, 80, 0.1);
     color: #4caf50;
     border: 1px solid rgba(76, 175, 80, 0.3);
 }
@@ -637,16 +883,22 @@ input:focus {
     padding: 1rem 1.5rem;
     background-color: var(--bg-secondary);
     border-bottom: 1px solid var(--border-color);
+    backdrop-filter: blur(10px);
 }
+
 .dashboard-header h1 {
     font-size: 1.8rem;
-    color: var(--accent-red);
+    background: var(--gradient-primary);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
 }
 
 .header-actions {
     display: flex;
     gap: 1rem;
 }
+
 .btn-icon {
     width: 45px;
     height: 45px;
@@ -660,9 +912,11 @@ input:focus {
     cursor: pointer;
     transition: all 0.3s ease;
 }
+
 .btn-icon:hover {
     background: var(--accent-red);
     color: var(--text-primary);
+    transform: scale(1.1);
 }
 
 .dashboard-content {
@@ -678,9 +932,9 @@ input:focus {
     background: var(--bg-card);
     backdrop-filter: blur(10px);
     border: 1px solid var(--border-color);
-    border-radius: 16px;
+    border-radius: 20px;
     padding: 1.5rem;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+    box-shadow: 0 10px 30px var(--shadow-color);
 }
 
 .predictor-header {
@@ -689,10 +943,12 @@ input:focus {
     align-items: center;
     margin-bottom: 1rem;
 }
+
 .predictor-header h2 {
     font-size: 1.7rem;
     color: var(--text-primary);
 }
+
 .version {
     color: var(--accent-red);
     font-weight: 600;
@@ -703,15 +959,17 @@ input:focus {
     width: 100%;
     height: 350px;
     background: var(--bg-primary);
-    border-radius: 12px;
+    border-radius: 16px;
     overflow: hidden;
     margin-bottom: 1.5rem;
 }
+
 #aviatorCanvas {
     width: 100%;
     height: 100%;
     filter: blur(2px);
 }
+
 .multiplier-display {
     position: absolute;
     top: 20px;
@@ -722,6 +980,7 @@ input:focus {
     filter: blur(1px);
     text-shadow: 0 0 10px var(--accent-red);
 }
+
 .airplane-icon {
     position: absolute;
     top: 50%;
@@ -735,21 +994,26 @@ input:focus {
 
 .btn-next-game {
     width: 100%;
-    padding: 1.2rem;
+    padding: 1.3rem;
     border: none;
-    border-radius: 12px;
-    background: linear-gradient(135deg, var(--accent-red), var(--accent-red-dark));
+    border-radius: 16px;
+    background: var(--gradient-primary);
     color: var(--text-primary);
     font-size: 1.1rem;
-    font-weight: 600;
+    font-weight: 700;
     cursor: pointer;
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    transition: all 0.3s ease;
     text-transform: uppercase;
     letter-spacing: 1px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
 }
+
 .btn-next-game:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 10px 20px rgba(233, 69, 96, 0.3);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 25px rgba(233, 69, 96, 0.4);
 }
 
 .deposit-container h2 {
@@ -758,34 +1022,56 @@ input:focus {
     color: var(--text-primary);
     text-align: center;
 }
+
 .deposit-options {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
     gap: 1rem;
 }
+
 .deposit-btn {
     padding: 1.2rem;
-    border: 1px solid var(--border-color);
-    border-radius: 12px;
+    border: 2px solid var(--border-color);
+    border-radius: 16px;
     background: var(--bg-primary);
     color: var(--text-primary);
     font-weight: 600;
     cursor: pointer;
     transition: all 0.3s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.3rem;
 }
+
+.deposit-btn .amount {
+    font-size: 1.2rem;
+    font-weight: 700;
+}
+
+.deposit-btn .currency {
+    font-size: 0.8rem;
+    opacity: 0.8;
+}
+
 .deposit-btn:hover {
-    background: var(--accent-red);
+    background: var(--gradient-primary);
     color: var(--text-primary);
-    transform: translateY(-2px);
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(233, 69, 96, 0.3);
 }
 
 .telegram-info {
     text-align: center;
     color: var(--text-secondary);
+    padding: 1.5rem;
 }
+
 .telegram-info i {
     color: var(--accent-red);
+    margin-right: 0.5rem;
 }
+
 .telegram-info span {
     font-weight: 600;
     color: var(--text-primary);
@@ -799,23 +1085,38 @@ input:focus {
     left: 0;
     width: 100%;
     height: 100%;
-    background-color: rgba(0, 0, 0, 0.7);
+    background-color: rgba(0, 0, 0, 0.8);
     z-index: 1000;
     align-items: center;
     justify-content: center;
+    backdrop-filter: blur(5px);
 }
+
 .modal.active { display: flex; }
 
 .modal-content {
     background: var(--bg-card);
     border: 1px solid var(--border-color);
-    border-radius: 16px;
+    border-radius: 20px;
     width: 90%;
     max-width: 500px;
     max-height: 80vh;
     overflow-y: auto;
-    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.5);
+    box-shadow: 0 20px 50px var(--shadow-color);
+    animation: modalSlideIn 0.3s ease;
 }
+
+@keyframes modalSlideIn {
+    from {
+        opacity: 0;
+        transform: scale(0.9) translateY(20px);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
 .modal-header {
     display: flex;
     justify-content: space-between;
@@ -823,68 +1124,98 @@ input:focus {
     padding: 1.5rem;
     border-bottom: 1px solid var(--border-color);
 }
+
 .modal-header h2 {
     font-size: 1.5rem;
     color: var(--text-primary);
 }
+
 .btn-close {
     background: none;
     border: none;
     color: var(--text-secondary);
     font-size: 1.5rem;
     cursor: pointer;
-    transition: color 0.3s ease;
+    transition: all 0.3s ease;
+    width: 35px;
+    height: 35px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
-.btn-close:hover { color: var(--accent-red); }
+
+.btn-close:hover { 
+    color: var(--accent-red);
+    background: rgba(233, 69, 96, 0.1);
+}
 
 .transactions-list {
     padding: 1.5rem;
     max-height: 400px;
     overflow-y: auto;
 }
+
 .transaction-item {
     display: flex;
     justify-content: space-between;
     padding: 1rem;
     margin-bottom: 0.8rem;
     background: var(--bg-primary);
-    border-radius: 10px;
+    border-radius: 12px;
     border: 1px solid var(--border-color);
     animation: fadeIn 0.5s ease;
 }
-.transaction-item .phone { color: var(--accent-red); font-weight: 600; }
-.transaction-item .amount { color: #4caf50; font-weight: 600; }
+
+.transaction-item .phone { 
+    color: var(--accent-red); 
+    font-weight: 600; 
+}
+
+.transaction-item .amount { 
+    color: #4caf50; 
+    font-weight: 600; 
+}
 
 .payment-details {
     padding: 1.5rem;
     border-bottom: 1px solid var(--border-color);
 }
+
 .payment-details p {
     margin-bottom: 0.8rem;
     font-size: 1.1rem;
 }
+
 .payment-details span {
     color: var(--accent-red);
     font-weight: 600;
 }
+
 .payment-form {
     padding: 1.5rem;
 }
+
 .btn-primary {
     width: 100%;
-    padding: 1.2rem;
+    padding: 1.3rem;
     border: none;
-    border-radius: 12px;
-    background: linear-gradient(135deg, var(--accent-red), var(--accent-red-dark));
+    border-radius: 16px;
+    background: var(--gradient-primary);
     color: var(--text-primary);
     font-size: 1.1rem;
-    font-weight: 600;
+    font-weight: 700;
     cursor: pointer;
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
 }
+
 .btn-primary:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 10px 20px rgba(233, 69, 96, 0.3);
+    transform: translateY(-2px);
+    box-shadow: 0 10px 25px rgba(233, 69, 96, 0.4);
 }
 
 /* --- Animations & Responsive --- */
@@ -893,18 +1224,126 @@ input:focus {
     to { opacity: 1; transform: translateY(0); }
 }
 
+/* Mobile Responsive Design */
 @media (max-width: 768px) {
-    .deposit-options {
-        grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    .auth-content {
+        padding: 2rem 1.5rem;
+        margin: 1rem;
     }
+    
+    .aviator-logo {
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+    
+    .logo-text h1 {
+        font-size: 2rem;
+    }
+    
+    .deposit-options {
+        grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+        gap: 0.8rem;
+    }
+    
+    .deposit-btn {
+        padding: 1rem;
+    }
+    
+    .modal-content {
+        width: 95%;
+        margin: 1rem;
+    }
+    
+    .dashboard-header {
+        padding: 1rem;
+    }
+    
+    .dashboard-header h1 {
+        font-size: 1.5rem;
+    }
+    
+    .btn-icon {
+        width: 40px;
+        height: 40px;
+    }
+}
+
+@media (max-width: 480px) {
+    .auth-content {
+        padding: 1.5rem;
+    }
+    
+    .logo-text h1 {
+        font-size: 1.8rem;
+    }
+    
+    .logo-text span {
+        font-size: 1rem;
+    }
+    
+    .tab-btn {
+        font-size: 0.85rem;
+        padding: 0.8rem;
+    }
+    
+    input {
+        padding: 1rem 1rem 1rem 3rem;
+        font-size: 0.95rem;
+    }
+    
+    .btn-auth {
+        padding: 1.1rem;
+        font-size: 1rem;
+    }
+}
+
+/* Loading Spinner */
+.spinner {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    border: 3px solid rgba(255, 255, 255, 0.3);
+    border-radius: 50%;
+    border-top-color: white;
+    animation: spin 1s ease-in-out infinite;
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
 }
 EOF
 echo "✅ public/css/style.css created."
 
-# 8. Create public JavaScript file with sign-up functionality
-echo "📄 Creating public JavaScript file with sign-up functionality..."
+# 8. Create public JavaScript file with enhanced debugging and fixed authentication
+echo "📄 Creating public JavaScript file with enhanced debugging..."
 cat > public/js/main.js << 'EOF'
 document.addEventListener('DOMContentLoaded', function() {
+    // Logger function for debugging
+    const logger = (level, message, data = null) => {
+        const timestamp = new Date().toISOString();
+        const logEntry = {
+            timestamp,
+            level,
+            message,
+            data
+        };
+        
+        // Log to console
+        console.log(`[${timestamp}] ${level.toUpperCase()}: ${message}`, data || '');
+        
+        // Store in localStorage for debugging
+        const logs = JSON.parse(localStorage.getItem('debugLogs') || '[]');
+        logs.push(logEntry);
+        // Keep only last 100 logs
+        if (logs.length > 100) {
+            logs.shift();
+        }
+        localStorage.setItem('debugLogs', JSON.stringify(logs));
+    };
+
+    // Initialize logging
+    logger('info', 'Application initialized');
+    
     // DOM Elements
     const authScreen = document.getElementById('authScreen');
     const dashboardScreen = document.getElementById('dashboardScreen');
@@ -939,27 +1378,49 @@ document.addEventListener('DOMContentLoaded', function() {
     function resizeCanvas() {
         canvas.width = canvas.offsetWidth;
         canvas.height = canvas.offsetHeight;
+        logger('debug', 'Canvas resized', { width: canvas.width, height: canvas.height });
     }
     resizeCanvas();
     window.addEventListener('resize', resizeCanvas);
 
-    // Initialize coin animation
-    createCoinAnimation();
-
     // Check if user is logged in on page load
     const token = localStorage.getItem('token');
-    if (token) {
-        showDashboard();
+    const user = localStorage.getItem('user');
+    
+    logger('info', 'Checking authentication status', { hasToken: !!token, hasUser: !!user });
+    
+    if (token && user) {
+        try {
+            // Verify token is not expired
+            const tokenData = JSON.parse(atob(token.split('.')[1]));
+            const currentTime = Date.now() / 1000;
+            
+            if (tokenData.exp > currentTime) {
+                logger('info', 'Valid token found, showing dashboard');
+                showDashboard();
+            } else {
+                logger('warn', 'Token expired, clearing auth');
+                localStorage.removeItem('token');
+                localStorage.removeItem('user');
+            }
+        } catch (error) {
+            logger('error', 'Error parsing token', { error: error.message });
+            localStorage.removeItem('token');
+            localStorage.removeItem('user');
+        }
     }
 
     // --- Screen Management ---
     function showDashboard() {
+        logger('info', 'Switching to dashboard screen');
         authScreen.classList.remove('active');
         dashboardScreen.classList.add('active');
         startAnimation();
         startTransactionUpdates();
     }
+    
     function showAuth() {
+        logger('info', 'Switching to auth screen');
         dashboardScreen.classList.remove('active');
         authScreen.classList.add('active');
         stopAnimation();
@@ -968,6 +1429,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // --- Tab Switching ---
     loginTab.addEventListener('click', function() {
+        logger('debug', 'Login tab clicked');
         loginTab.classList.add('active');
         signupTab.classList.remove('active');
         loginForm.classList.add('active');
@@ -976,6 +1438,7 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     signupTab.addEventListener('click', function() {
+        logger('debug', 'Signup tab clicked');
         signupTab.classList.add('active');
         loginTab.classList.remove('active');
         signupForm.classList.add('active');
@@ -985,9 +1448,15 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // --- Auth Message Helper ---
     function showAuthMessage(message, isError = false) {
+        logger('debug', 'Showing auth message', { message, isError });
         authMessage.textContent = message;
         authMessage.className = 'auth-message ' + (isError ? 'error' : 'success');
         authMessage.style.display = 'block';
+        
+        // Auto hide after 5 seconds
+        setTimeout(() => {
+            hideAuthMessage();
+        }, 5000);
     }
 
     function hideAuthMessage() {
@@ -997,29 +1466,60 @@ document.addEventListener('DOMContentLoaded', function() {
     // --- Sign Up ---
     signupFormElement.addEventListener('submit', async function(e) {
         e.preventDefault();
+        logger('info', 'Signup form submitted');
+        
         const email = document.getElementById('signupEmail').value;
         const password = document.getElementById('signupPassword').value;
         const confirmPassword = document.getElementById('confirmPassword').value;
         
+        // Clear previous messages
+        hideAuthMessage();
+        
         // Validation
         if (password !== confirmPassword) {
+            logger('warn', 'Password mismatch during signup');
             showAuthMessage('Passwords do not match', true);
             return;
         }
         
         if (password.length < 6) {
+            logger('warn', 'Password too short during signup');
             showAuthMessage('Password must be at least 6 characters', true);
             return;
         }
         
+        // Email validation
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(email)) {
+            logger('warn', 'Invalid email format during signup');
+            showAuthMessage('Please enter a valid email address', true);
+            return;
+        }
+        
+        // Show loading state
+        const submitBtn = e.target.querySelector('button[type="submit"]');
+        const originalText = submitBtn.innerHTML;
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<span class="spinner"></span> Creating Account...';
+        
         try {
+            logger('info', 'Sending signup request', { email });
+            
             const response = await fetch('/api/register', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
                 body: JSON.stringify({ email, password })
             });
+            
+            logger('debug', 'Signup response received', { status: response.status });
+            
             const result = await response.json();
+            
             if (result.success) {
+                logger('info', 'Signup successful', { userId: result.user.id });
                 localStorage.setItem('token', result.token);
                 localStorage.setItem('user', JSON.stringify(result.user));
                 showAuthMessage('Registration successful! Redirecting...', false);
@@ -1027,28 +1527,61 @@ document.addEventListener('DOMContentLoaded', function() {
                     showDashboard();
                 }, 1500);
             } else {
-                showAuthMessage(result.message || 'Registration failed', true);
+                logger('error', 'Signup failed', { message: result.message });
+                showAuthMessage(result.message || 'Registration failed. Please try again.', true);
             }
         } catch (error) {
-            console.error('Registration error:', error);
-            showAuthMessage('An error occurred during registration', true);
+            logger('error', 'Signup network error', { error: error.message });
+            showAuthMessage('Network error. Please check your connection and try again.', true);
+        } finally {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = originalText;
         }
     });
 
     // --- Login ---
     loginFormElement.addEventListener('submit', async function(e) {
         e.preventDefault();
+        logger('info', 'Login form submitted');
+        
         const email = document.getElementById('loginEmail').value;
         const password = document.getElementById('loginPassword').value;
         
+        // Clear previous messages
+        hideAuthMessage();
+        
+        // Email validation
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailRegex.test(email)) {
+            logger('warn', 'Invalid email format during login');
+            showAuthMessage('Please enter a valid email address', true);
+            return;
+        }
+        
+        // Show loading state
+        const submitBtn = e.target.querySelector('button[type="submit"]');
+        const originalText = submitBtn.innerHTML;
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<span class="spinner"></span> Signing In...';
+        
         try {
+            logger('info', 'Sending login request', { email });
+            
             const response = await fetch('/api/login', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json'
+                },
                 body: JSON.stringify({ email, password })
             });
+            
+            logger('debug', 'Login response received', { status: response.status });
+            
             const result = await response.json();
+            
             if (result.success) {
+                logger('info', 'Login successful', { userId: result.user.id });
                 localStorage.setItem('token', result.token);
                 localStorage.setItem('user', JSON.stringify(result.user));
                 showAuthMessage('Login successful! Redirecting...', false);
@@ -1056,31 +1589,54 @@ document.addEventListener('DOMContentLoaded', function() {
                     showDashboard();
                 }, 1500);
             } else {
-                showAuthMessage(result.message || 'Login failed', true);
+                logger('error', 'Login failed', { message: result.message });
+                showAuthMessage(result.message || 'Login failed. Please check your credentials.', true);
             }
         } catch (error) {
-            console.error('Login error:', error);
-            showAuthMessage('An error occurred during login', true);
+            logger('error', 'Login network error', { error: error.message });
+            showAuthMessage('Network error. Please check your connection and try again.', true);
+        } finally {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = originalText;
         }
     });
 
     // --- Logout ---
     logoutBtn.addEventListener('click', function() {
+        logger('info', 'Logout clicked');
         localStorage.removeItem('token');
         localStorage.removeItem('user');
         showAuth();
+        showAuthMessage('You have been logged out', false);
     });
 
     // --- Modal Handlers ---
-    transactionsBtn.addEventListener('click', () => transactionsModal.classList.add('active'));
-    closeTransactionsBtn.addEventListener('click', () => transactionsModal.classList.remove('active'));
-    closePaymentBtn.addEventListener('click', () => paymentModal.classList.remove('active'));
+    transactionsBtn.addEventListener('click', () => {
+        logger('debug', 'Transactions modal opened');
+        transactionsModal.classList.add('active');
+    });
+    
+    closeTransactionsBtn.addEventListener('click', () => {
+        logger('debug', 'Transactions modal closed');
+        transactionsModal.classList.remove('active');
+    });
+    
+    closePaymentBtn.addEventListener('click', () => {
+        logger('debug', 'Payment modal closed');
+        paymentModal.classList.remove('active');
+    });
 
     depositBtns.forEach(btn => {
         btn.addEventListener('click', function() {
-            paymentAmount.textContent = `${this.dataset.amount} KSH`;
+            const amount = this.dataset.amount;
             const durationNum = parseInt(this.dataset.duration);
-            let durationText = durationNum < 60 ? `${durationNum} minutes` : durationNum < 1440 ? `${Math.floor(durationNum / 60)} hours` : 'Monthly';
+            let durationText = durationNum < 60 ? `${durationNum} minutes` : 
+                              durationNum < 1440 ? `${Math.floor(durationNum / 60)} hours` : 
+                              'Monthly';
+            
+            logger('debug', 'Deposit option selected', { amount, duration: durationText });
+            
+            paymentAmount.textContent = `${amount} KSH`;
             paymentDuration.textContent = durationText;
             paymentModal.classList.add('active');
         });
@@ -1088,46 +1644,60 @@ document.addEventListener('DOMContentLoaded', function() {
 
     paymentForm.addEventListener('submit', async function(e) {
         e.preventDefault();
+        logger('info', 'Payment form submitted');
+        
         const phone = phoneNumber.value;
         const amount = paymentAmount.textContent.replace(' KSH', '');
         const token = localStorage.getItem('token');
         
         if (!phone) { 
+            logger('warn', 'Payment form - missing phone');
             showAuthMessage('Please enter a valid phone number', true);
             return; 
         }
         
         const submitBtn = e.target.querySelector('button[type="submit"]');
+        const originalText = submitBtn.innerHTML;
         submitBtn.disabled = true;
-        submitBtn.textContent = 'Sending...';
+        submitBtn.innerHTML = '<span class="spinner"></span> Sending...';
 
         try {
+            logger('info', 'Sending STK push request', { phone, amount });
+            
             const response = await fetch('/api/stk-push', {
                 method: 'POST',
                 headers: { 
                     'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${token}`
+                    'Authorization': `Bearer ${token}`,
+                    'Accept': 'application/json'
                 },
                 body: JSON.stringify({ phone, amount })
             });
+            
             const result = await response.json();
+            
             if (result.success) {
+                logger('info', 'STK push successful', { phone, amount });
                 alert(`STK push sent to ${phone}! Please check your phone.`);
                 paymentModal.classList.remove('active');
                 paymentForm.reset();
             } else {
+                logger('error', 'STK push failed', { message: result.message });
                 alert(`Payment failed: ${result.message}`);
             }
         } catch (error) {
-            console.error('STK Push error:', error);
+            logger('error', 'STK push network error', { error: error.message });
             alert('An error occurred while initiating the payment.');
         } finally {
             submitBtn.disabled = false;
-            submitBtn.textContent = 'Send STK Push';
+            submitBtn.innerHTML = originalText;
         }
     });
 
-    nextGameBtn.addEventListener('click', resetAnimation);
+    nextGameBtn.addEventListener('click', () => {
+        logger('debug', 'Next game button clicked');
+        resetAnimation();
+    });
 
     // --- Animation Logic ---
     let animationId, currentMultiplier = 1.00, targetMultiplier = 1.00, animationProgress = 0, transactionInterval;
@@ -1135,122 +1705,157 @@ document.addEventListener('DOMContentLoaded', function() {
     function generateNewTarget() {
         targetMultiplier = 1.00 + Math.random() * 77.00;
         animationProgress = 0;
+        logger('debug', 'New target multiplier generated', { targetMultiplier });
     }
-    function easeInOutQuad(t) { return t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t; }
+    
+    function easeInOutQuad(t) { 
+        return t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t; 
+    }
     
     function animate() {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
-        ctx.strokeStyle = 'rgba(233, 69, 96, 0.1)'; ctx.lineWidth = 1;
-        for (let x = 0; x <= canvas.width; x += 50) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke(); }
-        for (let y = 0; y <= canvas.height; y += 50) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke(); }
         
+        // Draw grid
+        ctx.strokeStyle = 'rgba(233, 69, 96, 0.1)';
+        ctx.lineWidth = 1;
+        
+        for (let x = 0; x <= canvas.width; x += 50) { 
+            ctx.beginPath(); 
+            ctx.moveTo(x, 0); 
+            ctx.lineTo(x, canvas.height); 
+            ctx.stroke(); 
+        }
+        
+        for (let y = 0; y <= canvas.height; y += 50) { 
+            ctx.beginPath(); 
+            ctx.moveTo(0, y); 
+            ctx.lineTo(canvas.width, y); 
+            ctx.stroke(); 
+        }
+        
+        // Update animation
         animationProgress += 0.01;
-        if (animationProgress >= 1) { currentMultiplier = targetMultiplier; generateNewTarget(); }
-        else { currentMultiplier = 1.00 + (targetMultiplier - 1.00) * easeInOutQuad(animationProgress); }
+        if (animationProgress >= 1) { 
+            currentMultiplier = targetMultiplier; 
+            generateNewTarget(); 
+        } else { 
+            currentMultiplier = 1.00 + (targetMultiplier - 1.00) * easeInOutQuad(animationProgress); 
+        }
         
+        // Update display
         multiplierDisplay.textContent = currentMultiplier.toFixed(2) + 'x';
         
-        ctx.beginPath(); ctx.strokeStyle = '#e94560'; ctx.lineWidth = 3; ctx.filter = 'blur(1px)';
-        for (let x = 0; x <= canvas.width; x++) { const y = canvas.height - (x * currentMultiplier / 10); if (y < 0) break; if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+        // Draw curve
+        ctx.beginPath(); 
+        ctx.strokeStyle = '#e94560'; 
+        ctx.lineWidth = 3; 
+        ctx.filter = 'blur(1px)';
+        
+        for (let x = 0; x <= canvas.width; x++) { 
+            const y = canvas.height - (x * currentMultiplier / 10); 
+            if (y < 0) break; 
+            if (x === 0) 
+                ctx.moveTo(x, y); 
+            else 
+                ctx.lineTo(x, y); 
+        }
+        
         ctx.stroke();
         
+        // Update airplane position
         const planeX = Math.min(canvas.width * 0.8, canvas.width * currentMultiplier / 10);
         const planeY = Math.max(20, canvas.height - (planeX * currentMultiplier / 10));
-        airplaneIcon.style.left = `${planeX}px`; airplaneIcon.style.top = `${planeY}px`;
+        airplaneIcon.style.left = `${planeX}px`; 
+        airplaneIcon.style.top = `${planeY}px`;
+        
         animationId = requestAnimationFrame(animate);
     }
-    function startAnimation() { generateNewTarget(); animate(); }
-    function stopAnimation() { cancelAnimationFrame(animationId); }
-    function resetAnimation() { currentMultiplier = 1.00; generateNewTarget(); }
+    
+    function startAnimation() { 
+        logger('debug', 'Starting animation');
+        generateNewTarget(); 
+        animate(); 
+    }
+    
+    function stopAnimation() { 
+        logger('debug', 'Stopping animation');
+        cancelAnimationFrame(animationId); 
+    }
+    
+    function resetAnimation() { 
+        logger('debug', 'Resetting animation');
+        currentMultiplier = 1.00; 
+        generateNewTarget(); 
+    }
 
     // --- Live Transactions ---
     function generateTransaction() {
-        const phonePrefix = '+254'; const randomPhone = Math.floor(Math.random() * 900000000) + 100000000;
-        const phoneNumber = phonePrefix + randomPhone; const randomAmount = Math.floor(Math.random() * 80000) + 1000;
+        const phonePrefix = '+254'; 
+        const randomPhone = Math.floor(Math.random() * 900000000) + 100000000;
+        const phoneNumber = phonePrefix + randomPhone; 
+        const randomAmount = Math.floor(Math.random() * 80000) + 1000;
         return { phone: phoneNumber, amount: randomAmount };
     }
+    
     function addTransaction() {
         const transaction = generateTransaction();
-        const transactionItem = document.createElement('div'); transactionItem.className = 'transaction-item';
-        transactionItem.innerHTML = `<div class="phone">${transaction.phone.substring(0, 7)}*** won</div><div class="amount">${transaction.amount} KSH</div>`;
+        const transactionItem = document.createElement('div'); 
+        transactionItem.className = 'transaction-item';
+        transactionItem.innerHTML = `
+            <div class="phone">${transaction.phone.substring(0, 7)}*** won</div>
+            <div class="amount">${transaction.amount} KSH</div>
+        `;
         transactionsList.insertBefore(transactionItem, transactionsList.firstChild);
-        while (transactionsList.children.length > 10) { transactionsList.removeChild(transactionsList.lastChild); }
+        
+        while (transactionsList.children.length > 10) { 
+            transactionsList.removeChild(transactionsList.lastChild); 
+        }
+        
+        logger('debug', 'Transaction added', { phone: transaction.phone, amount: transaction.amount });
     }
-    function startTransactionUpdates() { for (let i = 0; i < 5; i++) { addTransaction(); } transactionInterval = setInterval(addTransaction, 4000); }
-    function stopTransactionUpdates() { clearInterval(transactionInterval); transactionsList.innerHTML = ''; }
+    
+    function startTransactionUpdates() { 
+        logger('debug', 'Starting transaction updates');
+        for (let i = 0; i < 5; i++) { 
+            addTransaction(); 
+        } 
+        transactionInterval = setInterval(addTransaction, 4000); 
+    }
+    
+    function stopTransactionUpdates() { 
+        logger('debug', 'Stopping transaction updates');
+        clearInterval(transactionInterval); 
+        transactionsList.innerHTML = ''; 
+    }
 
-    // --- Coin Animation ---
-    function createCoinAnimation() {
-        const coinContainer = document.getElementById('coinContainer');
-        const coinCount = 15;
-        
-        for (let i = 0; i < coinCount; i++) {
-            createCoin();
-        }
-        
-        function createCoin() {
-            const coin = document.createElement('div');
-            coin.className = 'coin';
-            
-            // Random position
-            const leftPosition = Math.random() * 100;
-            coin.style.left = `${leftPosition}%`;
-            
-            // Random animation duration
-            const duration = Math.random() * 5 + 5;
-            coin.style.animationDuration = `${duration}s`;
-            
-            // Random animation delay
-            const delay = Math.random() * 5;
-            coin.style.animationDelay = `${delay}s`;
-            
-            // Random size
-            const size = Math.random() * 20 + 30;
-            coin.style.width = `${size}px`;
-            coin.style.height = `${size}px`;
-            
-            coinContainer.appendChild(coin);
-            
-            // Remove coin after animation completes and create a new one
-            setTimeout(() => {
-                coin.remove();
-                createCoin();
-            }, (duration + delay) * 1000);
-        }
-    }
+    // --- Debug Helper ---
+    window.debugLogs = function() {
+        const logs = JSON.parse(localStorage.getItem('debugLogs') || '[]');
+        console.table(logs);
+        return logs;
+    };
+
+    window.clearLogs = function() {
+        localStorage.removeItem('debugLogs');
+        console.log('Debug logs cleared');
+    };
+
+    logger('info', 'Application setup complete');
 });
 EOF
 echo "✅ public/js/main.js created."
 
-# --- Final Instructions ---
-echo "----------------------------------------------------"
-echo "🎉 Enhanced Setup Complete!"
-echo "----------------------------------------------------"
-echo "Next steps to run the application:"
-echo ""
-echo "1. Install Node.js dependencies:"
-echo "   npm install"
-echo ""
-echo "2. Set up your environment variables:"
-echo "   - Copy '.env.example' to a new file named '.env'"
-echo "   - Fill in your DATABASE_URL, LIPANA_SECRET_KEY, and JWT_SECRET in the .env file"
-echo ""
-echo "3. Set up your PostgreSQL database:"
-echo "   - Create a database (e.g., 'aviator_db')"
-echo "   - Run the SQL commands from 'database/setup.sql' to create the 'users' table"
-echo ""
-echo "4. Start the application server:"
-echo "   npm start"
-echo ""
-echo "5. Open your browser and go to:"
-echo "   http://localhost:3000"
-echo ""
-echo "New Features Added:"
-echo "- Enhanced sign-up UI with tabbed interface"
-echo "- Animated money coins falling from top to bottom"
-echo "- Secure password hashing with bcrypt"
-echo "- JWT authentication for secure API access"
-echo "- Improved error handling and user feedback"
-echo "----------------------------------------------------"
+# 9. Create a README file with debugging instructions
+echo "📄 Creating README with debugging instructions..."
+cat > README.md << 'EOF'
+# Aviator Predictor App
 
-chmod +x "$0"
+## Setup Instructions
+
+1. **Environment Setup**
+   ```bash
+   # Copy environment variables
+   cp .env.example .env
+   
+   # Edit .env with your actual values
+   nano .env
