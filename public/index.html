@@ -9,23 +9,56 @@
 </head>
 <body>
     <div class="app-container">
-        <!-- Login Screen -->
-        <div id="loginScreen" class="screen active">
-            <div class="login-container">
-                <div class="logo">
-                    <i class="fas fa-plane-departure"></i>
-                    <h1>Aviator Predictor</h1>
-                    <p>v4.0</p>
+        <!-- Login/Signup Screen -->
+        <div id="authScreen" class="screen active">
+            <div class="auth-container">
+                <!-- Coin Animation Background -->
+                <div class="coin-container" id="coinContainer"></div>
+                
+                <div class="auth-content">
+                    <div class="logo">
+                        <i class="fas fa-plane-departure"></i>
+                        <h1>Aviator Predictor</h1>
+                        <p>v4.0</p>
+                    </div>
+                    
+                    <!-- Tab Navigation -->
+                    <div class="auth-tabs">
+                        <button id="loginTab" class="tab-btn active">Sign In</button>
+                        <button id="signupTab" class="tab-btn">Sign Up</button>
+                    </div>
+                    
+                    <!-- Login Form -->
+                    <div id="loginForm" class="auth-form active">
+                        <form id="loginFormElement">
+                            <div class="input-group">
+                                <input type="email" id="loginEmail" placeholder="Enter Email" required>
+                            </div>
+                            <div class="input-group">
+                                <input type="password" id="loginPassword" placeholder="Enter Password" required>
+                            </div>
+                            <button type="submit" class="btn-auth">Sign In</button>
+                        </form>
+                    </div>
+                    
+                    <!-- Signup Form -->
+                    <div id="signupForm" class="auth-form">
+                        <form id="signupFormElement">
+                            <div class="input-group">
+                                <input type="email" id="signupEmail" placeholder="Enter Email" required>
+                            </div>
+                            <div class="input-group">
+                                <input type="password" id="signupPassword" placeholder="Enter Password" required>
+                            </div>
+                            <div class="input-group">
+                                <input type="password" id="confirmPassword" placeholder="Confirm Password" required>
+                            </div>
+                            <button type="submit" class="btn-auth">Sign Up</button>
+                        </form>
+                    </div>
+                    
+                    <div class="auth-message" id="authMessage"></div>
                 </div>
-                <form id="loginForm" class="login-form">
-                    <div class="input-group">
-                        <input type="email" id="email" placeholder="Enter Email" required>
-                    </div>
-                    <div class="input-group">
-                        <input type="password" id="password" placeholder="Enter Password" required>
-                    </div>
-                    <button type="submit" class="btn-login">Sign In</button>
-                </form>
             </div>
         </div>
         

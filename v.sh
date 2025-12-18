@@ -1,12 +1,12 @@
 #!/bin/bash
 
 # =================================================================
-# Aviator Predictor App Setup Script
+# Aviator Predictor App Setup Script (Enhanced with Sign-up)
 # This script creates all necessary files and folders in the
 # current directory where it is run.
 # =================================================================
 
-echo "🚀 Starting Aviator Predictor App Setup..."
+echo "🚀 Starting Enhanced Aviator Predictor App Setup..."
 echo "----------------------------------------------------"
 
 # 1. Create directory structure in the current directory
@@ -33,9 +33,11 @@ cat > package.json << 'EOF'
   },
   "dependencies": {
     "axios": "^1.6.0",
+    "bcrypt": "^5.1.1",
     "cors": "^2.8.5",
     "dotenv": "^16.3.1",
     "express": "^4.18.2",
+    "jsonwebtoken": "^9.0.2",
     "pg": "^8.11.3"
   },
   "devDependencies": {
@@ -54,6 +56,9 @@ DATABASE_URL=postgresql://username:password@localhost:5432/aviator_db
 # Lipana API Configuration
 LIPANA_SECRET_KEY=lip_sk_live_..._your_secret_key_here
 
+# JWT Secret
+JWT_SECRET=your_jwt_secret_key_here
+
 # Server Port
 PORT=3000
 EOF
@@ -68,6 +73,8 @@ const dotenv = require('dotenv');
 const { Pool } = require('pg');
 const axios = require('axios');
 const path = require('path');
+const bcrypt = require('bcrypt');
+const jwt = require('jsonwebtoken');
 
 // Load environment variables
 dotenv.config();
@@ -87,6 +94,24 @@ const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
 });
 
+// Authentication middleware
+const authenticateToken = (req, res, next) => {
+  const authHeader = req.headers['authorization'];
+  const token = authHeader && authHeader.split(' ')[1];
+  
+  if (!token) {
+    return res.status(401).json({ success: false, message: 'Authentication required' });
+  }
+  
+  jwt.verify(token, process.env.JWT_SECRET, (err, user) => {
+    if (err) {
+      return res.status(403).json({ success: false, message: 'Invalid or expired token' });
+    }
+    req.user = user;
+    next();
+  });
+};
+
 // --- API Routes ---
 
 // User Registration
@@ -100,11 +125,25 @@ app.post('/api/register', async (req, res) => {
     if (userExists.rows.length > 0) {
       return res.status(409).json({ success: false, message: 'User already exists' });
     }
+    
+    // Hash password
+    const saltRounds = 10;
+    const hashedPassword = await bcrypt.hash(password, saltRounds);
+    
     const newUser = await pool.query(
       'INSERT INTO users (email, password) VALUES ($1, $2) RETURNING id, email',
-      [email, password]
+      [email, hashedPassword]
     );
-    res.status(201).json({ success: true, message: 'User registered successfully', user: newUser.rows[0] });
+    
+    // Create JWT token
+    const token = jwt.sign({ id: newUser.rows[0].id, email: newUser.rows[0].email }, process.env.JWT_SECRET, { expiresIn: '24h' });
+    
+    res.status(201).json({ 
+      success: true, 
+      message: 'User registered successfully', 
+      user: { id: newUser.rows[0].id, email: newUser.rows[0].email },
+      token
+    });
   } catch (error) {
     console.error('Registration Error:', error);
     res.status(500).json({ success: false, message: 'Server error during registration' });
@@ -119,10 +158,25 @@ app.post('/api/login', async (req, res) => {
   }
   try {
     const user = await pool.query('SELECT id, email, password FROM users WHERE email = $1', [email]);
-    if (user.rows.length === 0 || user.rows[0].password !== password) {
+    if (user.rows.length === 0) {
       return res.status(401).json({ success: false, message: 'Invalid credentials' });
     }
-    res.status(200).json({ success: true, message: 'Login successful', user: { id: user.rows[0].id, email: user.rows[0].email } });
+    
+    // Compare passwords
+    const passwordMatch = await bcrypt.compare(password, user.rows[0].password);
+    if (!passwordMatch) {
+      return res.status(401).json({ success: false, message: 'Invalid credentials' });
+    }
+    
+    // Create JWT token
+    const token = jwt.sign({ id: user.rows[0].id, email: user.rows[0].email }, process.env.JWT_SECRET, { expiresIn: '24h' });
+    
+    res.status(200).json({ 
+      success: true, 
+      message: 'Login successful', 
+      user: { id: user.rows[0].id, email: user.rows[0].email },
+      token
+    });
   } catch (error) {
     console.error('Login Error:', error);
     res.status(500).json({ success: false, message: 'Server error during login' });
@@ -130,7 +184,7 @@ app.post('/api/login', async (req, res) => {
 });
 
 // Lipana STK Push
-app.post('/api/stk-push', async (req, res) => {
+app.post('/api/stk-push', authenticateToken, async (req, res) => {
   const { phone, amount } = req.body;
   if (!phone || !amount) {
     return res.status(400).json({ success: false, message: 'Phone number and amount are required' });
@@ -184,14 +238,14 @@ cat > database/setup.sql << 'EOF'
 CREATE TABLE IF NOT EXISTS users (
     id SERIAL PRIMARY KEY,
     email VARCHAR(255) UNIQUE NOT NULL,
-    password VARCHAR(255) NOT NULL, -- WARNING: Store hashed passwords in production
+    password VARCHAR(255) NOT NULL,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
 EOF
 echo "✅ database/setup.sql created."
 
-# 6. Create public HTML file
-echo "📄 Creating public HTML file..."
+# 6. Create public HTML file with enhanced sign-up UI
+echo "📄 Creating public HTML file with enhanced sign-up UI..."
 cat > public/index.html << 'EOF'
 <!DOCTYPE html>
 <html lang="en">
@@ -204,23 +258,56 @@ cat > public/index.html << 'EOF'
 </head>
 <body>
     <div class="app-container">
-        <!-- Login Screen -->
-        <div id="loginScreen" class="screen active">
-            <div class="login-container">
-                <div class="logo">
-                    <i class="fas fa-plane-departure"></i>
-                    <h1>Aviator Predictor</h1>
-                    <p>v4.0</p>
+        <!-- Login/Signup Screen -->
+        <div id="authScreen" class="screen active">
+            <div class="auth-container">
+                <!-- Coin Animation Background -->
+                <div class="coin-container" id="coinContainer"></div>
+                
+                <div class="auth-content">
+                    <div class="logo">
+                        <i class="fas fa-plane-departure"></i>
+                        <h1>Aviator Predictor</h1>
+                        <p>v4.0</p>
+                    </div>
+                    
+                    <!-- Tab Navigation -->
+                    <div class="auth-tabs">
+                        <button id="loginTab" class="tab-btn active">Sign In</button>
+                        <button id="signupTab" class="tab-btn">Sign Up</button>
+                    </div>
+                    
+                    <!-- Login Form -->
+                    <div id="loginForm" class="auth-form active">
+                        <form id="loginFormElement">
+                            <div class="input-group">
+                                <input type="email" id="loginEmail" placeholder="Enter Email" required>
+                            </div>
+                            <div class="input-group">
+                                <input type="password" id="loginPassword" placeholder="Enter Password" required>
+                            </div>
+                            <button type="submit" class="btn-auth">Sign In</button>
+                        </form>
+                    </div>
+                    
+                    <!-- Signup Form -->
+                    <div id="signupForm" class="auth-form">
+                        <form id="signupFormElement">
+                            <div class="input-group">
+                                <input type="email" id="signupEmail" placeholder="Enter Email" required>
+                            </div>
+                            <div class="input-group">
+                                <input type="password" id="signupPassword" placeholder="Enter Password" required>
+                            </div>
+                            <div class="input-group">
+                                <input type="password" id="confirmPassword" placeholder="Confirm Password" required>
+                            </div>
+                            <button type="submit" class="btn-auth">Sign Up</button>
+                        </form>
+                    </div>
+                    
+                    <div class="auth-message" id="authMessage"></div>
                 </div>
-                <form id="loginForm" class="login-form">
-                    <div class="input-group">
-                        <input type="email" id="email" placeholder="Enter Email" required>
-                    </div>
-                    <div class="input-group">
-                        <input type="password" id="password" placeholder="Enter Password" required>
-                    </div>
-                    <button type="submit" class="btn-login">Sign In</button>
-                </form>
             </div>
         </div>
         
@@ -313,8 +400,8 @@ cat > public/index.html << 'EOF'
 EOF
 echo "✅ public/index.html created."
 
-# 7. Create public CSS file
-echo "📄 Creating public CSS file..."
+# 7. Create public CSS file with enhanced sign-up UI and coin animation
+echo "📄 Creating public CSS file with enhanced sign-up UI and coin animation..."
 cat > public/css/style.css << 'EOF'
 /* --- Global Styles & Variables --- */
 :root {
@@ -323,6 +410,7 @@ cat > public/css/style.css << 'EOF'
     --bg-card: rgba(22, 22, 22, 0.8);
     --accent-red: #e94560;
     --accent-red-dark: #b73750;
+    --accent-gold: #ffd700;
     --text-primary: #ffffff;
     --text-secondary: #b0b0b0;
     --border-color: rgba(233, 69, 96, 0.3);
@@ -355,8 +443,9 @@ body {
 }
 .screen.active { display: block; }
 
-/* --- Login Screen --- */
-.login-container {
+/* --- Auth Screen (Login/Signup) --- */
+.auth-container {
+    position: relative;
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -364,6 +453,64 @@ body {
     min-height: 100vh;
     padding: 1rem;
     background: radial-gradient(circle at center, var(--bg-secondary) 0%, var(--bg-primary) 100%);
+    overflow: hidden;
+}
+
+/* Coin Animation */
+.coin-container {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    z-index: 1;
+    pointer-events: none;
+}
+
+.coin {
+    position: absolute;
+    width: 40px;
+    height: 40px;
+    background: linear-gradient(135deg, var(--accent-gold), #ffed4e);
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    box-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+    animation: fall linear infinite;
+    z-index: 1;
+}
+
+.coin::before {
+    content: '$';
+    color: var(--bg-primary);
+    font-weight: bold;
+    font-size: 20px;
+}
+
+@keyframes fall {
+    0% {
+        transform: translateY(-100px) rotate(0deg);
+        opacity: 1;
+    }
+    100% {
+        transform: translateY(calc(100vh + 100px)) rotate(360deg);
+        opacity: 0.8;
+    }
+}
+
+.auth-content {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 400px;
+    background: var(--bg-card);
+    backdrop-filter: blur(10px);
+    border: 1px solid var(--border-color);
+    border-radius: 16px;
+    padding: 2rem;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
 }
 
 .logo {
@@ -386,10 +533,43 @@ body {
     font-weight: 600;
 }
 
-.login-form {
-    width: 100%;
-    max-width: 400px;
+.auth-tabs {
+    display: flex;
+    margin-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border-color);
 }
+
+.tab-btn {
+    flex: 1;
+    padding: 1rem;
+    background: none;
+    border: none;
+    color: var(--text-secondary);
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative;
+}
+
+.tab-btn.active {
+    color: var(--accent-red);
+}
+
+.tab-btn.active::after {
+    content: '';
+    position: absolute;
+    bottom: -1px;
+    left: 0;
+    width: 100%;
+    height: 2px;
+    background: var(--accent-red);
+}
+
+.auth-form {
+    display: none;
+}
+.auth-form.active { display: block; }
 
 .input-group {
     margin-bottom: 1.5rem;
@@ -399,7 +579,7 @@ input {
     padding: 1.2rem;
     border: 1px solid var(--border-color);
     border-radius: 12px;
-    background: var(--bg-card);
+    background: var(--bg-primary);
     color: var(--text-primary);
     font-size: 1rem;
     transition: all 0.3s ease;
@@ -411,7 +591,7 @@ input:focus {
     box-shadow: 0 0 0 3px rgba(233, 69, 96, 0.2);
 }
 
-.btn-login {
+.btn-auth {
     width: 100%;
     padding: 1.2rem;
     border: none;
@@ -425,9 +605,28 @@ input:focus {
     text-transform: uppercase;
     letter-spacing: 1px;
 }
-.btn-login:hover {
+.btn-auth:hover {
     transform: translateY(-3px);
     box-shadow: 0 10px 20px rgba(233, 69, 96, 0.3);
+}
+
+.auth-message {
+    margin-top: 1rem;
+    padding: 0.8rem;
+    border-radius: 8px;
+    text-align: center;
+    font-size: 0.9rem;
+    display: none;
+}
+.auth-message.error {
+    background: rgba(233, 69, 96, 0.2);
+    color: var(--accent-red);
+    border: 1px solid rgba(233, 69, 96, 0.3);
+}
+.auth-message.success {
+    background: rgba(76, 175, 80, 0.2);
+    color: #4caf50;
+    border: 1px solid rgba(76, 175, 80, 0.3);
 }
 
 /* --- Dashboard Screen --- */
@@ -702,14 +901,20 @@ input:focus {
 EOF
 echo "✅ public/css/style.css created."
 
-# 8. Create public JavaScript file
-echo "📄 Creating public JavaScript file..."
+# 8. Create public JavaScript file with sign-up functionality
+echo "📄 Creating public JavaScript file with sign-up functionality..."
 cat > public/js/main.js << 'EOF'
 document.addEventListener('DOMContentLoaded', function() {
     // DOM Elements
-    const loginScreen = document.getElementById('loginScreen');
+    const authScreen = document.getElementById('authScreen');
     const dashboardScreen = document.getElementById('dashboardScreen');
+    const loginTab = document.getElementById('loginTab');
+    const signupTab = document.getElementById('signupTab');
     const loginForm = document.getElementById('loginForm');
+    const signupForm = document.getElementById('signupForm');
+    const loginFormElement = document.getElementById('loginFormElement');
+    const signupFormElement = document.getElementById('signupFormElement');
+    const authMessage = document.getElementById('authMessage');
     const logoutBtn = document.getElementById('logoutBtn');
     const transactionsBtn = document.getElementById('transactionsBtn');
     const closeTransactionsBtn = document.getElementById('closeTransactionsBtn');
@@ -738,31 +943,103 @@ document.addEventListener('DOMContentLoaded', function() {
     resizeCanvas();
     window.addEventListener('resize', resizeCanvas);
 
+    // Initialize coin animation
+    createCoinAnimation();
+
     // Check if user is logged in on page load
-    const user = JSON.parse(localStorage.getItem('user'));
-    if (user) {
+    const token = localStorage.getItem('token');
+    if (token) {
         showDashboard();
     }
 
     // --- Screen Management ---
     function showDashboard() {
-        loginScreen.classList.remove('active');
+        authScreen.classList.remove('active');
         dashboardScreen.classList.add('active');
         startAnimation();
         startTransactionUpdates();
     }
-    function showLogin() {
+    function showAuth() {
         dashboardScreen.classList.remove('active');
-        loginScreen.classList.add('active');
+        authScreen.classList.add('active');
         stopAnimation();
         stopTransactionUpdates();
     }
 
-    // --- Login & Logout ---
-    loginForm.addEventListener('submit', async function(e) {
+    // --- Tab Switching ---
+    loginTab.addEventListener('click', function() {
+        loginTab.classList.add('active');
+        signupTab.classList.remove('active');
+        loginForm.classList.add('active');
+        signupForm.classList.remove('active');
+        hideAuthMessage();
+    });
+
+    signupTab.addEventListener('click', function() {
+        signupTab.classList.add('active');
+        loginTab.classList.remove('active');
+        signupForm.classList.add('active');
+        loginForm.classList.remove('active');
+        hideAuthMessage();
+    });
+
+    // --- Auth Message Helper ---
+    function showAuthMessage(message, isError = false) {
+        authMessage.textContent = message;
+        authMessage.className = 'auth-message ' + (isError ? 'error' : 'success');
+        authMessage.style.display = 'block';
+    }
+
+    function hideAuthMessage() {
+        authMessage.style.display = 'none';
+    }
+
+    // --- Sign Up ---
+    signupFormElement.addEventListener('submit', async function(e) {
         e.preventDefault();
-        const email = document.getElementById('email').value;
-        const password = document.getElementById('password').value;
+        const email = document.getElementById('signupEmail').value;
+        const password = document.getElementById('signupPassword').value;
+        const confirmPassword = document.getElementById('confirmPassword').value;
+        
+        // Validation
+        if (password !== confirmPassword) {
+            showAuthMessage('Passwords do not match', true);
+            return;
+        }
+        
+        if (password.length < 6) {
+            showAuthMessage('Password must be at least 6 characters', true);
+            return;
+        }
+        
+        try {
+            const response = await fetch('/api/register', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ email, password })
+            });
+            const result = await response.json();
+            if (result.success) {
+                localStorage.setItem('token', result.token);
+                localStorage.setItem('user', JSON.stringify(result.user));
+                showAuthMessage('Registration successful! Redirecting...', false);
+                setTimeout(() => {
+                    showDashboard();
+                }, 1500);
+            } else {
+                showAuthMessage(result.message || 'Registration failed', true);
+            }
+        } catch (error) {
+            console.error('Registration error:', error);
+            showAuthMessage('An error occurred during registration', true);
+        }
+    });
+
+    // --- Login ---
+    loginFormElement.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const email = document.getElementById('loginEmail').value;
+        const password = document.getElementById('loginPassword').value;
         
         try {
             const response = await fetch('/api/login', {
@@ -772,20 +1049,26 @@ document.addEventListener('DOMContentLoaded', function() {
             });
             const result = await response.json();
             if (result.success) {
+                localStorage.setItem('token', result.token);
                 localStorage.setItem('user', JSON.stringify(result.user));
-                showDashboard();
+                showAuthMessage('Login successful! Redirecting...', false);
+                setTimeout(() => {
+                    showDashboard();
+                }, 1500);
             } else {
-                alert(`Login failed: ${result.message}`);
+                showAuthMessage(result.message || 'Login failed', true);
             }
         } catch (error) {
             console.error('Login error:', error);
-            alert('An error occurred during login.');
+            showAuthMessage('An error occurred during login', true);
         }
     });
 
+    // --- Logout ---
     logoutBtn.addEventListener('click', function() {
+        localStorage.removeItem('token');
         localStorage.removeItem('user');
-        showLogin();
+        showAuth();
     });
 
     // --- Modal Handlers ---
@@ -807,7 +1090,12 @@ document.addEventListener('DOMContentLoaded', function() {
         e.preventDefault();
         const phone = phoneNumber.value;
         const amount = paymentAmount.textContent.replace(' KSH', '');
-        if (!phone) { alert('Please enter a valid phone number'); return; }
+        const token = localStorage.getItem('token');
+        
+        if (!phone) { 
+            showAuthMessage('Please enter a valid phone number', true);
+            return; 
+        }
         
         const submitBtn = e.target.querySelector('button[type="submit"]');
         submitBtn.disabled = true;
@@ -816,7 +1104,10 @@ document.addEventListener('DOMContentLoaded', function() {
         try {
             const response = await fetch('/api/stk-push', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`
+                },
                 body: JSON.stringify({ phone, amount })
             });
             const result = await response.json();
@@ -887,13 +1178,53 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     function startTransactionUpdates() { for (let i = 0; i < 5; i++) { addTransaction(); } transactionInterval = setInterval(addTransaction, 4000); }
     function stopTransactionUpdates() { clearInterval(transactionInterval); transactionsList.innerHTML = ''; }
+
+    // --- Coin Animation ---
+    function createCoinAnimation() {
+        const coinContainer = document.getElementById('coinContainer');
+        const coinCount = 15;
+        
+        for (let i = 0; i < coinCount; i++) {
+            createCoin();
+        }
+        
+        function createCoin() {
+            const coin = document.createElement('div');
+            coin.className = 'coin';
+            
+            // Random position
+            const leftPosition = Math.random() * 100;
+            coin.style.left = `${leftPosition}%`;
+            
+            // Random animation duration
+            const duration = Math.random() * 5 + 5;
+            coin.style.animationDuration = `${duration}s`;
+            
+            // Random animation delay
+            const delay = Math.random() * 5;
+            coin.style.animationDelay = `${delay}s`;
+            
+            // Random size
+            const size = Math.random() * 20 + 30;
+            coin.style.width = `${size}px`;
+            coin.style.height = `${size}px`;
+            
+            coinContainer.appendChild(coin);
+            
+            // Remove coin after animation completes and create a new one
+            setTimeout(() => {
+                coin.remove();
+                createCoin();
+            }, (duration + delay) * 1000);
+        }
+    }
 });
 EOF
 echo "✅ public/js/main.js created."
 
 # --- Final Instructions ---
 echo "----------------------------------------------------"
-echo "🎉 Setup Complete!"
+echo "🎉 Enhanced Setup Complete!"
 echo "----------------------------------------------------"
 echo "Next steps to run the application:"
 echo ""
@@ -902,7 +1233,7 @@ echo "   npm install"
 echo ""
 echo "2. Set up your environment variables:"
 echo "   - Copy '.env.example' to a new file named '.env'"
-echo "   - Fill in your DATABASE_URL and LIPANA_SECRET_KEY in the .env file"
+echo "   - Fill in your DATABASE_URL, LIPANA_SECRET_KEY, and JWT_SECRET in the .env file"
 echo ""
 echo "3. Set up your PostgreSQL database:"
 echo "   - Create a database (e.g., 'aviator_db')"
@@ -914,6 +1245,12 @@ echo ""
 echo "5. Open your browser and go to:"
 echo "   http://localhost:3000"
 echo ""
+echo "New Features Added:"
+echo "- Enhanced sign-up UI with tabbed interface"
+echo "- Animated money coins falling from top to bottom"
+echo "- Secure password hashing with bcrypt"
+echo "- JWT authentication for secure API access"
+echo "- Improved error handling and user feedback"
 echo "----------------------------------------------------"
 
 chmod +x "$0"

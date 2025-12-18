@@ -4,6 +4,8 @@ const dotenv = require('dotenv');
 const { Pool } = require('pg');
 const axios = require('axios');
 const path = require('path');
+const bcrypt = require('bcrypt');
+const jwt = require('jsonwebtoken');
 
 // Load environment variables
 dotenv.config();
@@ -23,6 +25,24 @@ const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
 });
 
+// Authentication middleware
+const authenticateToken = (req, res, next) => {
+  const authHeader = req.headers['authorization'];
+  const token = authHeader && authHeader.split(' ')[1];
+  
+  if (!token) {
+    return res.status(401).json({ success: false, message: 'Authentication required' });
+  }
+  
+  jwt.verify(token, process.env.JWT_SECRET, (err, user) => {
+    if (err) {
+      return res.status(403).json({ success: false, message: 'Invalid or expired token' });
+    }
+    req.user = user;
+    next();
+  });
+};
+
 // --- API Routes ---
 
 // User Registration
@@ -36,11 +56,25 @@ app.post('/api/register', async (req, res) => {
     if (userExists.rows.length > 0) {
       return res.status(409).json({ success: false, message: 'User already exists' });
     }
+    
+    // Hash password
+    const saltRounds = 10;
+    const hashedPassword = await bcrypt.hash(password, saltRounds);
+    
     const newUser = await pool.query(
       'INSERT INTO users (email, password) VALUES ($1, $2) RETURNING id, email',
-      [email, password]
+      [email, hashedPassword]
     );
-    res.status(201).json({ success: true, message: 'User registered successfully', user: newUser.rows[0] });
+    
+    // Create JWT token
+    const token = jwt.sign({ id: newUser.rows[0].id, email: newUser.rows[0].email }, process.env.JWT_SECRET, { expiresIn: '24h' });
+    
+    res.status(201).json({ 
+      success: true, 
+      message: 'User registered successfully', 
+      user: { id: newUser.rows[0].id, email: newUser.rows[0].email },
+      token
+    });
   } catch (error) {
     console.error('Registration Error:', error);
     res.status(500).json({ success: false, message: 'Server error during registration' });
@@ -55,10 +89,25 @@ app.post('/api/login', async (req, res) => {
   }
   try {
     const user = await pool.query('SELECT id, email, password FROM users WHERE email = $1', [email]);
-    if (user.rows.length === 0 || user.rows[0].password !== password) {
+    if (user.rows.length === 0) {
       return res.status(401).json({ success: false, message: 'Invalid credentials' });
     }
-    res.status(200).json({ success: true, message: 'Login successful', user: { id: user.rows[0].id, email: user.rows[0].email } });
+    
+    // Compare passwords
+    const passwordMatch = await bcrypt.compare(password, user.rows[0].password);
+    if (!passwordMatch) {
+      return res.status(401).json({ success: false, message: 'Invalid credentials' });
+    }
+    
+    // Create JWT token
+    const token = jwt.sign({ id: user.rows[0].id, email: user.rows[0].email }, process.env.JWT_SECRET, { expiresIn: '24h' });
+    
+    res.status(200).json({ 
+      success: true, 
+      message: 'Login successful', 
+      user: { id: user.rows[0].id, email: user.rows[0].email },
+      token
+    });
   } catch (error) {
     console.error('Login Error:', error);
     res.status(500).json({ success: false, message: 'Server error during login' });
@@ -66,7 +115,7 @@ app.post('/api/login', async (req, res) => {
 });
 
 // Lipana STK Push
-app.post('/api/stk-push', async (req, res) => {
+app.post('/api/stk-push', authenticateToken, async (req, res) => {
   const { phone, amount } = req.body;
   if (!phone || !amount) {
     return res.status(400).json({ success: false, message: 'Phone number and amount are required' });
