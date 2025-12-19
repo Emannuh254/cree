@@ -1,17 +1,17 @@
 #!/bin/bash
 
 # =================================================================
-# Aviator Predictor App Setup Script (Fixed & Modernized)
+# Aviator Predictor App Setup Script (Modern & Classic UI)
 # This script creates all necessary files and folders in the
 # current directory where it is run.
 # =================================================================
 
-echo "🚀 Starting Fixed & Modernized Aviator Predictor App Setup..."
+echo "🚀 Starting Modern & Classic Aviator Predictor App Setup..."
 echo "----------------------------------------------------"
 
 # 1. Create directory structure in the current directory
 echo "📁 Creating directory structure..."
-mkdir -p public/{css,js,images} database logs
+mkdir -p public/{css,js,images,videos} database logs
 if [ $? -eq 0 ]; then
     echo "✅ Directories created successfully."
 else
@@ -330,8 +330,11 @@ cat > public/index.html << 'EOF'
                 <div class="auth-content">
                     <div class="logo">
                         <div class="aviator-logo">
-                            <div class="plane-icon">
-                                <i class="fas fa-fighter-jet"></i>
+                            <div class="profile-pic-container">
+                                <img id="profilePic" src="images/login-logo.png" alt="Profile" class="profile-pic">
+                                <div class="profile-overlay">
+                                    <i class="fas fa-camera"></i>
+                                </div>
                             </div>
                             <div class="logo-text">
                                 <h1>Aviator</h1>
@@ -425,55 +428,102 @@ cat > public/index.html << 'EOF'
                     </div>
                     
                     <div class="graph-container">
-                        <canvas id="aviatorCanvas"></canvas>
+                        <video id="graphVideo" autoplay loop muted playsinline class="graph-video">
+                            <source src="videos/graph-video.mp4" type="video/mp4">
+                            Your browser does not support the video tag.
+                        </video>
+                        <div class="video-overlay"></div>
                         <div class="multiplier-display">1.00x</div>
-                        <div class="airplane-icon">
-                            <i class="fas fa-fighter-jet"></i>
-                        </div>
                     </div>
                     
-                    <button id="nextGameBtn" class="btn-next-game">
-                        <i class="fas fa-play"></i>
-                        NEXT GAME
-                    </button>
+                    <div class="predict-button-container">
+                        <button id="predictBtn" class="btn-predict">
+                            <i class="fas fa-chart-line"></i>
+                            Predict
+                        </button>
+                    </div>
+                    
+                    <div class="current-time" id="currentTime">
+                        Loading...
+                    </div>
                 </div>
                 
                 <div class="deposit-container">
-                    <h2>Deposit to Predict</h2>
+                    <h2>Payment Options</h2>
                     <div class="deposit-options">
-                        <button class="deposit-btn" data-amount="50" data-duration="2">
-                            <span class="amount">50</span>
-                            <span class="currency">KSH</span>
-                        </button>
-                        <button class="deposit-btn" data-amount="100" data-duration="5">
-                            <span class="amount">100</span>
-                            <span class="currency">KSH</span>
-                        </button>
-                        <button class="deposit-btn" data-amount="250" data-duration="15">
-                            <span class="amount">250</span>
-                            <span class="currency">KSH</span>
-                        </button>
-                        <button class="deposit-btn" data-amount="700" data-duration="37">
-                            <span class="amount">700</span>
-                            <span class="currency">KSH</span>
-                        </button>
-                        <button class="deposit-btn" data-amount="1500" data-duration="70">
-                            <span class="amount">1500</span>
-                            <span class="currency">KSH</span>
-                        </button>
-                        <button class="deposit-btn" data-amount="5000" data-duration="300">
-                            <span class="amount">5000</span>
-                            <span class="currency">KSH</span>
-                        </button>
-                        <button class="deposit-btn" data-amount="10000" data-duration="43200">
-                            <span class="amount">10000</span>
-                            <span class="currency">KSH</span>
-                        </button>
+                        <div class="deposit-item" data-amount="50" data-duration="2">
+                            <div class="deposit-info">
+                                <h3>Deposit 50</h3>
+                                <p>Predict for 2 minutes</p>
+                            </div>
+                            <button class="btn-deposit">
+                                <i class="fas fa-arrow-right"></i>
+                            </button>
+                        </div>
+                        <div class="deposit-item" data-amount="100" data-duration="5">
+                            <div class="deposit-info">
+                                <h3>Deposit 100</h3>
+                                <p>Predict for 5 minutes</p>
+                            </div>
+                            <button class="btn-deposit">
+                                <i class="fas fa-arrow-right"></i>
+                            </button>
+                        </div>
+                        <div class="deposit-item" data-amount="250" data-duration="15">
+                            <div class="deposit-info">
+                                <h3>Deposit 250</h3>
+                                <p>Predict for 15 minutes</p>
+                            </div>
+                            <button class="btn-deposit">
+                                <i class="fas fa-arrow-right"></i>
+                            </button>
+                        </div>
+                        <div class="deposit-item" data-amount="700" data-duration="37">
+                            <div class="deposit-info">
+                                <h3>Deposit 700</h3>
+                                <p>Predict for 37 minutes</p>
+                            </div>
+                            <button class="btn-deposit">
+                                <i class="fas fa-arrow-right"></i>
+                            </button>
+                        </div>
+                        <div class="deposit-item" data-amount="1500" data-duration="70">
+                            <div class="deposit-info">
+                                <h3>Deposit 1500</h3>
+                                <p>Predict for 70 minutes</p>
+                            </div>
+                            <button class="btn-deposit">
+                                <i class="fas fa-arrow-right"></i>
+                            </button>
+                        </div>
+                        <div class="deposit-item" data-amount="5000" data-duration="300">
+                            <div class="deposit-info">
+                                <h3>Deposit 5000</h3>
+                                <p>Predict for 5 hours</p>
+                            </div>
+                            <button class="btn-deposit">
+                                <i class="fas fa-arrow-right"></i>
+                            </button>
+                        </div>
+                        <div class="deposit-item" data-amount="10000" data-duration="43200">
+                            <div class="deposit-info">
+                                <h3>Deposit 10000</h3>
+                                <p>Predict for 12 hours</p>
+                            </div>
+                            <button class="btn-deposit">
+                                <i class="fas fa-arrow-right"></i>
+                            </button>
+                        </div>
                     </div>
                 </div>
                 
-                <div class="telegram-info">
-                    <p><i class="fab fa-telegram"></i> Telegram: <span>@legit_aviator_predictor</span></p>
+                <div class="footer-info">
+                    <div class="support-info">
+                        <p><i class="fas fa-headset"></i> Support Betting Client: <a href="https://spribe.com" target="_blank">spribe.com</a></p>
+                    </div>
+                    <div class="win-info">
+                        <p><i class="fas fa-trophy"></i> Win Big with Our Predictor</p>
+                    </div>
                 </div>
             </div>
         </div>
@@ -502,7 +552,7 @@ cat > public/index.html << 'EOF'
                 </div>
                 <div class="payment-details">
                     <p>Amount: <span id="paymentAmount">50 KSH</span></p>
-                    <p>Duration: <span id="paymentDuration">2 min</span></p>
+                    <p>Duration: <span id="paymentDuration">2 minutes</span></p>
                 </div>
                 <form id="paymentForm" class="payment-form">
                     <div class="input-group">
@@ -543,6 +593,7 @@ cat > public/css/style.css << 'EOF'
     --shadow-color: rgba(0, 0, 0, 0.5);
     --gradient-primary: linear-gradient(135deg, var(--accent-red), var(--accent-red-dark));
     --gradient-secondary: linear-gradient(135deg, #667eea, #764ba2);
+    --success-green: #4caf50;
 }
 
 * {
@@ -648,23 +699,49 @@ body {
     margin-bottom: 1rem;
 }
 
-.plane-icon {
-    width: 60px;
-    height: 60px;
-    background: var(--gradient-primary);
+.profile-pic-container {
+    position: relative;
+    width: 80px;
+    height: 80px;
     border-radius: 50%;
+    overflow: hidden;
+    border: 3px solid var(--accent-red);
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.profile-pic-container:hover {
+    transform: scale(1.05);
+    box-shadow: 0 8px 20px rgba(233, 69, 96, 0.3);
+}
+
+.profile-pic {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.profile-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.7);
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 1.8rem;
-    color: white;
-    box-shadow: 0 8px 20px rgba(233, 69, 96, 0.3);
-    animation: float 3s ease-in-out infinite;
+    opacity: 0;
+    transition: opacity 0.3s ease;
 }
 
-@keyframes float {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-10px); }
+.profile-pic-container:hover .profile-overlay {
+    opacity: 1;
+}
+
+.profile-overlay i {
+    color: white;
+    font-size: 1.5rem;
 }
 
 .logo-text h1 {
@@ -871,7 +948,7 @@ input:focus + .input-border {
 
 .auth-message.success {
     background: rgba(76, 175, 80, 0.1);
-    color: #4caf50;
+    color: var(--success-green);
     border: 1px solid rgba(76, 175, 80, 0.3);
 }
 
@@ -928,7 +1005,7 @@ input:focus + .input-border {
     min-height: calc(100vh - 73px);
 }
 
-.predictor-container, .deposit-container, .telegram-info {
+.predictor-container, .deposit-container, .footer-info {
     background: var(--bg-card);
     backdrop-filter: blur(10px);
     border: 1px solid var(--border-color);
@@ -957,17 +1034,30 @@ input:focus + .input-border {
 .graph-container {
     position: relative;
     width: 100%;
-    height: 350px;
+    height: 400px;
     background: var(--bg-primary);
-    border-radius: 16px;
+    border-radius: 20px;
     overflow: hidden;
     margin-bottom: 1.5rem;
+    border: 2px solid var(--border-color);
 }
 
-#aviatorCanvas {
+.graph-video {
     width: 100%;
     height: 100%;
-    filter: blur(2px);
+    object-fit: cover;
+    filter: blur(3px);
+    transform: scale(1.1);
+}
+
+.video-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.2);
+    pointer-events: none;
 }
 
 .multiplier-display {
@@ -977,43 +1067,55 @@ input:focus + .input-border {
     font-size: 2.5rem;
     font-weight: bold;
     color: var(--accent-red);
-    filter: blur(1px);
     text-shadow: 0 0 10px var(--accent-red);
+    z-index: 1;
 }
 
-.airplane-icon {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    font-size: 2rem;
-    color: var(--accent-red);
-    filter: blur(1px);
-    transition: all 0.1s linear;
+.predict-button-container {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 1rem;
 }
 
-.btn-next-game {
-    width: 100%;
-    padding: 1.3rem;
+.btn-predict {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
     border: none;
-    border-radius: 16px;
     background: var(--gradient-primary);
     color: var(--text-primary);
-    font-size: 1.1rem;
+    font-size: 1.2rem;
     font-weight: 700;
     cursor: pointer;
     transition: all 0.3s ease;
-    text-transform: uppercase;
-    letter-spacing: 1px;
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
+    box-shadow: 0 10px 30px rgba(233, 69, 96, 0.4);
+    text-transform: uppercase;
+    letter-spacing: 1px;
 }
 
-.btn-next-game:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 10px 25px rgba(233, 69, 96, 0.4);
+.btn-predict:hover {
+    transform: scale(1.1);
+    box-shadow: 0 15px 40px rgba(233, 69, 96, 0.5);
+}
+
+.btn-predict:active {
+    transform: scale(0.95);
+}
+
+.btn-predict i {
+    font-size: 2rem;
+}
+
+.current-time {
+    text-align: center;
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    margin-top: 0.5rem;
 }
 
 .deposit-container h2 {
@@ -1024,57 +1126,90 @@ input:focus + .input-border {
 }
 
 .deposit-options {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    display: flex;
+    flex-direction: column;
     gap: 1rem;
 }
 
-.deposit-btn {
+.deposit-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     padding: 1.2rem;
-    border: 2px solid var(--border-color);
-    border-radius: 16px;
     background: var(--bg-primary);
-    color: var(--text-primary);
-    font-weight: 600;
+    border-radius: 16px;
+    border: 1px solid var(--border-color);
+    transition: all 0.3s ease;
+}
+
+.deposit-item:hover {
+    border-color: var(--accent-red);
+    transform: translateX(5px);
+}
+
+.deposit-info h3 {
+    color: var(--accent-red);
+    font-size: 1.1rem;
+    margin-bottom: 0.3rem;
+}
+
+.deposit-info p {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+}
+
+.btn-deposit {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    border: none;
+    background: var(--success-green);
+    color: white;
+    font-size: 1.2rem;
     cursor: pointer;
     transition: all 0.3s ease;
     display: flex;
-    flex-direction: column;
     align-items: center;
-    gap: 0.3rem;
+    justify-content: center;
 }
 
-.deposit-btn .amount {
-    font-size: 1.2rem;
-    font-weight: 700;
+.btn-deposit:hover {
+    transform: scale(1.1);
+    box-shadow: 0 5px 15px rgba(76, 175, 80, 0.4);
 }
 
-.deposit-btn .currency {
-    font-size: 0.8rem;
-    opacity: 0.8;
-}
-
-.deposit-btn:hover {
-    background: var(--gradient-primary);
-    color: var(--text-primary);
-    transform: translateY(-3px);
-    box-shadow: 0 8px 20px rgba(233, 69, 96, 0.3);
-}
-
-.telegram-info {
-    text-align: center;
-    color: var(--text-secondary);
+.footer-info {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
     padding: 1.5rem;
 }
 
-.telegram-info i {
-    color: var(--accent-red);
-    margin-right: 0.5rem;
+.support-info, .win-info {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
 }
 
-.telegram-info span {
+.support-info i, .win-info i {
+    color: var(--accent-red);
+    font-size: 1.2rem;
+}
+
+.support-info a {
+    color: var(--accent-red);
+    text-decoration: none;
     font-weight: 600;
+    transition: color 0.3s ease;
+}
+
+.support-info a:hover {
+    color: var(--accent-red-light);
+}
+
+.win-info {
     color: var(--text-primary);
+    font-weight: 600;
 }
 
 /* --- Modals --- */
@@ -1173,7 +1308,7 @@ input:focus + .input-border {
 }
 
 .transaction-item .amount { 
-    color: #4caf50; 
+    color: var(--success-green); 
     font-weight: 600; 
 }
 
@@ -1240,13 +1375,18 @@ input:focus + .input-border {
         font-size: 2rem;
     }
     
-    .deposit-options {
-        grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
-        gap: 0.8rem;
+    .graph-container {
+        height: 300px;
     }
     
-    .deposit-btn {
-        padding: 1rem;
+    .btn-predict {
+        width: 100px;
+        height: 100px;
+        font-size: 1rem;
+    }
+    
+    .btn-predict i {
+        font-size: 1.5rem;
     }
     
     .modal-content {
@@ -1294,6 +1434,16 @@ input:focus + .input-border {
     .btn-auth {
         padding: 1.1rem;
         font-size: 1rem;
+    }
+    
+    .deposit-item {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 1rem;
+    }
+    
+    .btn-deposit {
+        align-self: flex-end;
     }
 }
 
@@ -1359,30 +1509,19 @@ document.addEventListener('DOMContentLoaded', function() {
     const closeTransactionsBtn = document.getElementById('closeTransactionsBtn');
     const transactionsModal = document.getElementById('transactionsModal');
     const transactionsList = document.querySelector('.transactions-list');
-    const depositBtns = document.querySelectorAll('.deposit-btn');
+    const predictBtn = document.getElementById('predictBtn');
+    const depositItems = document.querySelectorAll('.deposit-item');
     const paymentModal = document.getElementById('paymentModal');
     const closePaymentBtn = document.getElementById('closePaymentBtn');
     const paymentForm = document.getElementById('paymentForm');
     const paymentAmount = document.getElementById('paymentAmount');
     const paymentDuration = document.getElementById('paymentDuration');
     const phoneNumber = document.getElementById('phoneNumber');
-    const nextGameBtn = document.getElementById('nextGameBtn');
+    const currentTimeElement = document.getElementById('currentTime');
+    const graphVideo = document.getElementById('graphVideo');
     
-    // Graph Elements
-    const canvas = document.getElementById('aviatorCanvas');
-    const ctx = canvas.getContext('2d');
-    const multiplierDisplay = document.querySelector('.multiplier-display');
-    const airplaneIcon = document.querySelector('.airplane-icon');
-
     // --- Initial Setup ---
-    function resizeCanvas() {
-        canvas.width = canvas.offsetWidth;
-        canvas.height = canvas.offsetHeight;
-        logger('debug', 'Canvas resized', { width: canvas.width, height: canvas.height });
-    }
-    resizeCanvas();
-    window.addEventListener('resize', resizeCanvas);
-
+    
     // Check if user is logged in on page load
     const token = localStorage.getItem('token');
     const user = localStorage.getItem('user');
@@ -1415,15 +1554,22 @@ document.addEventListener('DOMContentLoaded', function() {
         logger('info', 'Switching to dashboard screen');
         authScreen.classList.remove('active');
         dashboardScreen.classList.add('active');
-        startAnimation();
         startTransactionUpdates();
+        updateCurrentTime();
+        setInterval(updateCurrentTime, 1000);
+        
+        // Ensure video plays
+        if (graphVideo) {
+            graphVideo.play().catch(e => {
+                logger('warn', 'Video autoplay failed', { error: e.message });
+            });
+        }
     }
     
     function showAuth() {
         logger('info', 'Switching to auth screen');
         dashboardScreen.classList.remove('active');
         authScreen.classList.add('active');
-        stopAnimation();
         stopTransactionUpdates();
     }
 
@@ -1610,6 +1756,33 @@ document.addEventListener('DOMContentLoaded', function() {
         showAuthMessage('You have been logged out', false);
     });
 
+    // --- Predict Button ---
+    predictBtn.addEventListener('click', function() {
+        logger('info', 'Predict button clicked');
+        // Scroll to payment options
+        document.querySelector('.deposit-container').scrollIntoView({ 
+            behavior: 'smooth' 
+        });
+    });
+
+    // --- Deposit Items ---
+    depositItems.forEach(item => {
+        const btn = item.querySelector('.btn-deposit');
+        btn.addEventListener('click', function() {
+            const amount = item.dataset.amount;
+            const duration = item.dataset.duration;
+            let durationText = duration < 60 ? `${duration} minutes` : 
+                              duration < 1440 ? `${Math.floor(duration / 60)} hours` : 
+                              'Monthly';
+            
+            logger('debug', 'Deposit option selected', { amount, duration: durationText });
+            
+            paymentAmount.textContent = `${amount} KSH`;
+            paymentDuration.textContent = durationText;
+            paymentModal.classList.add('active');
+        });
+    });
+
     // --- Modal Handlers ---
     transactionsBtn.addEventListener('click', () => {
         logger('debug', 'Transactions modal opened');
@@ -1624,22 +1797,6 @@ document.addEventListener('DOMContentLoaded', function() {
     closePaymentBtn.addEventListener('click', () => {
         logger('debug', 'Payment modal closed');
         paymentModal.classList.remove('active');
-    });
-
-    depositBtns.forEach(btn => {
-        btn.addEventListener('click', function() {
-            const amount = this.dataset.amount;
-            const durationNum = parseInt(this.dataset.duration);
-            let durationText = durationNum < 60 ? `${durationNum} minutes` : 
-                              durationNum < 1440 ? `${Math.floor(durationNum / 60)} hours` : 
-                              'Monthly';
-            
-            logger('debug', 'Deposit option selected', { amount, duration: durationText });
-            
-            paymentAmount.textContent = `${amount} KSH`;
-            paymentDuration.textContent = durationText;
-            paymentModal.classList.add('active');
-        });
     });
 
     paymentForm.addEventListener('submit', async function(e) {
@@ -1694,98 +1851,19 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 
-    nextGameBtn.addEventListener('click', () => {
-        logger('debug', 'Next game button clicked');
-        resetAnimation();
-    });
-
-    // --- Animation Logic ---
-    let animationId, currentMultiplier = 1.00, targetMultiplier = 1.00, animationProgress = 0, transactionInterval;
-    
-    function generateNewTarget() {
-        targetMultiplier = 1.00 + Math.random() * 77.00;
-        animationProgress = 0;
-        logger('debug', 'New target multiplier generated', { targetMultiplier });
-    }
-    
-    function easeInOutQuad(t) { 
-        return t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t; 
-    }
-    
-    function animate() {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
+    // --- Update Current Time (Kenyan Timezone) ---
+    function updateCurrentTime() {
+        const now = new Date();
+        // Convert to Kenyan timezone (EAT - UTC+3)
+        const kenyanTime = new Date(now.toLocaleString("en-US", {timeZone: "Africa/Nairobi"}));
         
-        // Draw grid
-        ctx.strokeStyle = 'rgba(233, 69, 96, 0.1)';
-        ctx.lineWidth = 1;
+        const day = kenyanTime.getDate();
+        const month = kenyanTime.getMonth() + 1;
+        const year = kenyanTime.getFullYear();
+        const hours = kenyanTime.getHours().toString().padStart(2, '0');
+        const minutes = kenyanTime.getMinutes().toString().padStart(2, '0');
         
-        for (let x = 0; x <= canvas.width; x += 50) { 
-            ctx.beginPath(); 
-            ctx.moveTo(x, 0); 
-            ctx.lineTo(x, canvas.height); 
-            ctx.stroke(); 
-        }
-        
-        for (let y = 0; y <= canvas.height; y += 50) { 
-            ctx.beginPath(); 
-            ctx.moveTo(0, y); 
-            ctx.lineTo(canvas.width, y); 
-            ctx.stroke(); 
-        }
-        
-        // Update animation
-        animationProgress += 0.01;
-        if (animationProgress >= 1) { 
-            currentMultiplier = targetMultiplier; 
-            generateNewTarget(); 
-        } else { 
-            currentMultiplier = 1.00 + (targetMultiplier - 1.00) * easeInOutQuad(animationProgress); 
-        }
-        
-        // Update display
-        multiplierDisplay.textContent = currentMultiplier.toFixed(2) + 'x';
-        
-        // Draw curve
-        ctx.beginPath(); 
-        ctx.strokeStyle = '#e94560'; 
-        ctx.lineWidth = 3; 
-        ctx.filter = 'blur(1px)';
-        
-        for (let x = 0; x <= canvas.width; x++) { 
-            const y = canvas.height - (x * currentMultiplier / 10); 
-            if (y < 0) break; 
-            if (x === 0) 
-                ctx.moveTo(x, y); 
-            else 
-                ctx.lineTo(x, y); 
-        }
-        
-        ctx.stroke();
-        
-        // Update airplane position
-        const planeX = Math.min(canvas.width * 0.8, canvas.width * currentMultiplier / 10);
-        const planeY = Math.max(20, canvas.height - (planeX * currentMultiplier / 10));
-        airplaneIcon.style.left = `${planeX}px`; 
-        airplaneIcon.style.top = `${planeY}px`;
-        
-        animationId = requestAnimationFrame(animate);
-    }
-    
-    function startAnimation() { 
-        logger('debug', 'Starting animation');
-        generateNewTarget(); 
-        animate(); 
-    }
-    
-    function stopAnimation() { 
-        logger('debug', 'Stopping animation');
-        cancelAnimationFrame(animationId); 
-    }
-    
-    function resetAnimation() { 
-        logger('debug', 'Resetting animation');
-        currentMultiplier = 1.00; 
-        generateNewTarget(); 
+        currentTimeElement.textContent = `${hours}:${minutes} - ${day}/${month}/${year}`;
     }
 
     // --- Live Transactions ---

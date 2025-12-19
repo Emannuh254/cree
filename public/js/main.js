@@ -40,30 +40,19 @@ document.addEventListener('DOMContentLoaded', function() {
     const closeTransactionsBtn = document.getElementById('closeTransactionsBtn');
     const transactionsModal = document.getElementById('transactionsModal');
     const transactionsList = document.querySelector('.transactions-list');
-    const depositBtns = document.querySelectorAll('.deposit-btn');
+    const predictBtn = document.getElementById('predictBtn');
+    const depositItems = document.querySelectorAll('.deposit-item');
     const paymentModal = document.getElementById('paymentModal');
     const closePaymentBtn = document.getElementById('closePaymentBtn');
     const paymentForm = document.getElementById('paymentForm');
     const paymentAmount = document.getElementById('paymentAmount');
     const paymentDuration = document.getElementById('paymentDuration');
     const phoneNumber = document.getElementById('phoneNumber');
-    const nextGameBtn = document.getElementById('nextGameBtn');
+    const currentTimeElement = document.getElementById('currentTime');
+    const graphVideo = document.getElementById('graphVideo');
     
-    // Graph Elements
-    const canvas = document.getElementById('aviatorCanvas');
-    const ctx = canvas.getContext('2d');
-    const multiplierDisplay = document.querySelector('.multiplier-display');
-    const airplaneIcon = document.querySelector('.airplane-icon');
-
     // --- Initial Setup ---
-    function resizeCanvas() {
-        canvas.width = canvas.offsetWidth;
-        canvas.height = canvas.offsetHeight;
-        logger('debug', 'Canvas resized', { width: canvas.width, height: canvas.height });
-    }
-    resizeCanvas();
-    window.addEventListener('resize', resizeCanvas);
-
+    
     // Check if user is logged in on page load
     const token = localStorage.getItem('token');
     const user = localStorage.getItem('user');
@@ -96,15 +85,22 @@ document.addEventListener('DOMContentLoaded', function() {
         logger('info', 'Switching to dashboard screen');
         authScreen.classList.remove('active');
         dashboardScreen.classList.add('active');
-        startAnimation();
         startTransactionUpdates();
+        updateCurrentTime();
+        setInterval(updateCurrentTime, 1000);
+        
+        // Ensure video plays
+        if (graphVideo) {
+            graphVideo.play().catch(e => {
+                logger('warn', 'Video autoplay failed', { error: e.message });
+            });
+        }
     }
     
     function showAuth() {
         logger('info', 'Switching to auth screen');
         dashboardScreen.classList.remove('active');
         authScreen.classList.add('active');
-        stopAnimation();
         stopTransactionUpdates();
     }
 
@@ -291,6 +287,33 @@ document.addEventListener('DOMContentLoaded', function() {
         showAuthMessage('You have been logged out', false);
     });
 
+    // --- Predict Button ---
+    predictBtn.addEventListener('click', function() {
+        logger('info', 'Predict button clicked');
+        // Scroll to payment options
+        document.querySelector('.deposit-container').scrollIntoView({ 
+            behavior: 'smooth' 
+        });
+    });
+
+    // --- Deposit Items ---
+    depositItems.forEach(item => {
+        const btn = item.querySelector('.btn-deposit');
+        btn.addEventListener('click', function() {
+            const amount = item.dataset.amount;
+            const duration = item.dataset.duration;
+            let durationText = duration < 60 ? `${duration} minutes` : 
+                              duration < 1440 ? `${Math.floor(duration / 60)} hours` : 
+                              'Monthly';
+            
+            logger('debug', 'Deposit option selected', { amount, duration: durationText });
+            
+            paymentAmount.textContent = `${amount} KSH`;
+            paymentDuration.textContent = durationText;
+            paymentModal.classList.add('active');
+        });
+    });
+
     // --- Modal Handlers ---
     transactionsBtn.addEventListener('click', () => {
         logger('debug', 'Transactions modal opened');
@@ -305,22 +328,6 @@ document.addEventListener('DOMContentLoaded', function() {
     closePaymentBtn.addEventListener('click', () => {
         logger('debug', 'Payment modal closed');
         paymentModal.classList.remove('active');
-    });
-
-    depositBtns.forEach(btn => {
-        btn.addEventListener('click', function() {
-            const amount = this.dataset.amount;
-            const durationNum = parseInt(this.dataset.duration);
-            let durationText = durationNum < 60 ? `${durationNum} minutes` : 
-                              durationNum < 1440 ? `${Math.floor(durationNum / 60)} hours` : 
-                              'Monthly';
-            
-            logger('debug', 'Deposit option selected', { amount, duration: durationText });
-            
-            paymentAmount.textContent = `${amount} KSH`;
-            paymentDuration.textContent = durationText;
-            paymentModal.classList.add('active');
-        });
     });
 
     paymentForm.addEventListener('submit', async function(e) {
@@ -375,98 +382,19 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 
-    nextGameBtn.addEventListener('click', () => {
-        logger('debug', 'Next game button clicked');
-        resetAnimation();
-    });
-
-    // --- Animation Logic ---
-    let animationId, currentMultiplier = 1.00, targetMultiplier = 1.00, animationProgress = 0, transactionInterval;
-    
-    function generateNewTarget() {
-        targetMultiplier = 1.00 + Math.random() * 77.00;
-        animationProgress = 0;
-        logger('debug', 'New target multiplier generated', { targetMultiplier });
-    }
-    
-    function easeInOutQuad(t) { 
-        return t < 0.5 ? 2 * t * t : -1 + (4 - 2 * t) * t; 
-    }
-    
-    function animate() {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
+    // --- Update Current Time (Kenyan Timezone) ---
+    function updateCurrentTime() {
+        const now = new Date();
+        // Convert to Kenyan timezone (EAT - UTC+3)
+        const kenyanTime = new Date(now.toLocaleString("en-US", {timeZone: "Africa/Nairobi"}));
         
-        // Draw grid
-        ctx.strokeStyle = 'rgba(233, 69, 96, 0.1)';
-        ctx.lineWidth = 1;
+        const day = kenyanTime.getDate();
+        const month = kenyanTime.getMonth() + 1;
+        const year = kenyanTime.getFullYear();
+        const hours = kenyanTime.getHours().toString().padStart(2, '0');
+        const minutes = kenyanTime.getMinutes().toString().padStart(2, '0');
         
-        for (let x = 0; x <= canvas.width; x += 50) { 
-            ctx.beginPath(); 
-            ctx.moveTo(x, 0); 
-            ctx.lineTo(x, canvas.height); 
-            ctx.stroke(); 
-        }
-        
-        for (let y = 0; y <= canvas.height; y += 50) { 
-            ctx.beginPath(); 
-            ctx.moveTo(0, y); 
-            ctx.lineTo(canvas.width, y); 
-            ctx.stroke(); 
-        }
-        
-        // Update animation
-        animationProgress += 0.01;
-        if (animationProgress >= 1) { 
-            currentMultiplier = targetMultiplier; 
-            generateNewTarget(); 
-        } else { 
-            currentMultiplier = 1.00 + (targetMultiplier - 1.00) * easeInOutQuad(animationProgress); 
-        }
-        
-        // Update display
-        multiplierDisplay.textContent = currentMultiplier.toFixed(2) + 'x';
-        
-        // Draw curve
-        ctx.beginPath(); 
-        ctx.strokeStyle = '#e94560'; 
-        ctx.lineWidth = 3; 
-        ctx.filter = 'blur(1px)';
-        
-        for (let x = 0; x <= canvas.width; x++) { 
-            const y = canvas.height - (x * currentMultiplier / 10); 
-            if (y < 0) break; 
-            if (x === 0) 
-                ctx.moveTo(x, y); 
-            else 
-                ctx.lineTo(x, y); 
-        }
-        
-        ctx.stroke();
-        
-        // Update airplane position
-        const planeX = Math.min(canvas.width * 0.8, canvas.width * currentMultiplier / 10);
-        const planeY = Math.max(20, canvas.height - (planeX * currentMultiplier / 10));
-        airplaneIcon.style.left = `${planeX}px`; 
-        airplaneIcon.style.top = `${planeY}px`;
-        
-        animationId = requestAnimationFrame(animate);
-    }
-    
-    function startAnimation() { 
-        logger('debug', 'Starting animation');
-        generateNewTarget(); 
-        animate(); 
-    }
-    
-    function stopAnimation() { 
-        logger('debug', 'Stopping animation');
-        cancelAnimationFrame(animationId); 
-    }
-    
-    function resetAnimation() { 
-        logger('debug', 'Resetting animation');
-        currentMultiplier = 1.00; 
-        generateNewTarget(); 
+        currentTimeElement.textContent = `${hours}:${minutes} - ${day}/${month}/${year}`;
     }
 
     // --- Live Transactions ---

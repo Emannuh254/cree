@@ -15,8 +15,11 @@
                 <div class="auth-content">
                     <div class="logo">
                         <div class="aviator-logo">
-                            <div class="plane-icon">
-                                <i class="fas fa-fighter-jet"></i>
+                            <div class="profile-pic-container">
+                                <img id="profilePic" src="images/login-logo.png" alt="Profile" class="profile-pic">
+                                <div class="profile-overlay">
+                                    <i class="fas fa-camera"></i>
+                                </div>
                             </div>
                             <div class="logo-text">
                                 <h1>Aviator</h1>
@@ -110,55 +113,102 @@
                     </div>
                     
                     <div class="graph-container">
-                        <canvas id="aviatorCanvas"></canvas>
+                        <video id="graphVideo" autoplay loop muted playsinline class="graph-video">
+                            <source src="videos/graph-video.mp4" type="video/mp4">
+                            Your browser does not support the video tag.
+                        </video>
+                        <div class="video-overlay"></div>
                         <div class="multiplier-display">1.00x</div>
-                        <div class="airplane-icon">
-                            <i class="fas fa-fighter-jet"></i>
-                        </div>
                     </div>
                     
-                    <button id="nextGameBtn" class="btn-next-game">
-                        <i class="fas fa-play"></i>
-                        NEXT GAME
-                    </button>
+                    <div class="predict-button-container">
+                        <button id="predictBtn" class="btn-predict">
+                            <i class="fas fa-chart-line"></i>
+                            Predict
+                        </button>
+                    </div>
+                    
+                    <div class="current-time" id="currentTime">
+                        Loading...
+                    </div>
                 </div>
                 
                 <div class="deposit-container">
-                    <h2>Deposit to Predict</h2>
+                    <h2>Payment Options</h2>
                     <div class="deposit-options">
-                        <button class="deposit-btn" data-amount="50" data-duration="2">
-                            <span class="amount">50</span>
-                            <span class="currency">KSH</span>
-                        </button>
-                        <button class="deposit-btn" data-amount="100" data-duration="5">
-                            <span class="amount">100</span>
-                            <span class="currency">KSH</span>
-                        </button>
-                        <button class="deposit-btn" data-amount="250" data-duration="15">
-                            <span class="amount">250</span>
-                            <span class="currency">KSH</span>
-                        </button>
-                        <button class="deposit-btn" data-amount="700" data-duration="37">
-                            <span class="amount">700</span>
-                            <span class="currency">KSH</span>
-                        </button>
-                        <button class="deposit-btn" data-amount="1500" data-duration="70">
-                            <span class="amount">1500</span>
-                            <span class="currency">KSH</span>
-                        </button>
-                        <button class="deposit-btn" data-amount="5000" data-duration="300">
-                            <span class="amount">5000</span>
-                            <span class="currency">KSH</span>
-                        </button>
-                        <button class="deposit-btn" data-amount="10000" data-duration="43200">
-                            <span class="amount">10000</span>
-                            <span class="currency">KSH</span>
-                        </button>
+                        <div class="deposit-item" data-amount="50" data-duration="2">
+                            <div class="deposit-info">
+                                <h3>Deposit 50</h3>
+                                <p>Predict for 2 minutes</p>
+                            </div>
+                            <button class="btn-deposit">
+                                <i class="fas fa-arrow-right"></i>
+                            </button>
+                        </div>
+                        <div class="deposit-item" data-amount="100" data-duration="5">
+                            <div class="deposit-info">
+                                <h3>Deposit 100</h3>
+                                <p>Predict for 5 minutes</p>
+                            </div>
+                            <button class="btn-deposit">
+                                <i class="fas fa-arrow-right"></i>
+                            </button>
+                        </div>
+                        <div class="deposit-item" data-amount="250" data-duration="15">
+                            <div class="deposit-info">
+                                <h3>Deposit 250</h3>
+                                <p>Predict for 15 minutes</p>
+                            </div>
+                            <button class="btn-deposit">
+                                <i class="fas fa-arrow-right"></i>
+                            </button>
+                        </div>
+                        <div class="deposit-item" data-amount="700" data-duration="37">
+                            <div class="deposit-info">
+                                <h3>Deposit 700</h3>
+                                <p>Predict for 37 minutes</p>
+                            </div>
+                            <button class="btn-deposit">
+                                <i class="fas fa-arrow-right"></i>
+                            </button>
+                        </div>
+                        <div class="deposit-item" data-amount="1500" data-duration="70">
+                            <div class="deposit-info">
+                                <h3>Deposit 1500</h3>
+                                <p>Predict for 70 minutes</p>
+                            </div>
+                            <button class="btn-deposit">
+                                <i class="fas fa-arrow-right"></i>
+                            </button>
+                        </div>
+                        <div class="deposit-item" data-amount="5000" data-duration="300">
+                            <div class="deposit-info">
+                                <h3>Deposit 5000</h3>
+                                <p>Predict for 5 hours</p>
+                            </div>
+                            <button class="btn-deposit">
+                                <i class="fas fa-arrow-right"></i>
+                            </button>
+                        </div>
+                        <div class="deposit-item" data-amount="10000" data-duration="43200">
+                            <div class="deposit-info">
+                                <h3>Deposit 10000</h3>
+                                <p>Predict for 12 hours</p>
+                            </div>
+                            <button class="btn-deposit">
+                                <i class="fas fa-arrow-right"></i>
+                            </button>
+                        </div>
                     </div>
                 </div>
                 
-                <div class="telegram-info">
-                    <p><i class="fab fa-telegram"></i> Telegram: <span>@legit_aviator_predictor</span></p>
+                <div class="footer-info">
+                    <div class="support-info">
+                        <p><i class="fas fa-headset"></i> Support Betting Client: <a href="https://spribe.com" target="_blank">spribe.com</a></p>
+                    </div>
+                    <div class="win-info">
+                        <p><i class="fas fa-trophy"></i> Win Big with Our Predictor</p>
+                    </div>
                 </div>
             </div>
         </div>
@@ -187,7 +237,7 @@
                 </div>
                 <div class="payment-details">
                     <p>Amount: <span id="paymentAmount">50 KSH</span></p>
-                    <p>Duration: <span id="paymentDuration">2 min</span></p>
+                    <p>Duration: <span id="paymentDuration">2 minutes</span></p>
                 </div>
                 <form id="paymentForm" class="payment-form">
                     <div class="input-group">
