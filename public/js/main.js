@@ -51,6 +51,27 @@ document.addEventListener('DOMContentLoaded', function() {
     const processingTimer = document.getElementById('processingTimer');
     const livePaymentsList = document.getElementById('livePaymentsList');
     
+    // Menu elements
+    const menuButton = document.getElementById('menuButton');
+    const menuDropdown = document.getElementById('menuDropdown');
+    const paymentMenuBtn = document.getElementById('paymentMenuBtn');
+    const supportedWebsitesBtn = document.getElementById('supportedWebsitesBtn');
+    const accountSettingsBtn = document.getElementById('accountSettingsBtn');
+    
+    // Modal elements
+    const accountSettingsModal = document.getElementById('accountSettingsModal');
+    const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+    const supportedWebsitesModal = document.getElementById('supportedWebsitesModal');
+    const closeWebsitesBtn = document.getElementById('closeWebsitesBtn');
+    const depositNowBtn = document.getElementById('depositNowBtn');
+    
+    // User display elements
+    const userEmail = document.getElementById('userEmail');
+    const settingsEmail = document.getElementById('settingsEmail');
+    
+    // Transaction ticker
+    const tickerContent = document.getElementById('tickerContent');
+    
     // Stats elements
     const activePlayersElement = document.getElementById('activePlayers');
     const roundsTodayElement = document.getElementById('roundsToday');
@@ -96,6 +117,14 @@ document.addEventListener('DOMContentLoaded', function() {
         logger('info', 'Switching to dashboard screen');
         authScreen.classList.remove('active');
         dashboardScreen.classList.add('active');
+        
+        // Display user email
+        const userData = JSON.parse(localStorage.getItem('user') || '{}');
+        if (userData.email) {
+            userEmail.textContent = userData.email;
+            settingsEmail.textContent = userData.email;
+        }
+        
         updateCurrentTime();
         updateCurrentDate();
         setInterval(updateCurrentTime, 1000);
@@ -103,6 +132,9 @@ document.addEventListener('DOMContentLoaded', function() {
         
         // Start live payments updates
         startLivePaymentsUpdates();
+        
+        // Start transaction ticker
+        startTransactionTicker();
         
         // Start stats updates
         startStatsUpdates();
@@ -121,6 +153,7 @@ document.addEventListener('DOMContentLoaded', function() {
         authScreen.classList.add('active');
         stopLivePaymentsUpdates();
         stopStatsUpdates();
+        stopTransactionTicker();
     }
 
     // --- Tab Switching ---
@@ -306,6 +339,64 @@ document.addEventListener('DOMContentLoaded', function() {
         showAuthMessage('You have been logged out', false);
     });
 
+    // --- Menu Dropdown ---
+    menuButton.addEventListener('click', function() {
+        menuDropdown.classList.toggle('active');
+    });
+    
+    // Close menu when clicking outside
+    document.addEventListener('click', function(event) {
+        if (!menuButton.contains(event.target) && !menuDropdown.contains(event.target)) {
+            menuDropdown.classList.remove('active');
+        }
+    });
+    
+    // Menu item handlers
+    paymentMenuBtn.addEventListener('click', function() {
+        menuDropdown.classList.remove('active');
+        // Scroll to payment options
+        document.querySelector('.deposit-container').scrollIntoView({ 
+            behavior: 'smooth' 
+        });
+    });
+    
+    supportedWebsitesBtn.addEventListener('click', function() {
+        menuDropdown.classList.remove('active');
+        supportedWebsitesModal.classList.add('active');
+    });
+    
+    accountSettingsBtn.addEventListener('click', function() {
+        menuDropdown.classList.remove('active');
+        accountSettingsModal.classList.add('active');
+    });
+    
+    // Modal close handlers
+    closeSettingsBtn.addEventListener('click', function() {
+        accountSettingsModal.classList.remove('active');
+    });
+    
+    closeWebsitesBtn.addEventListener('click', function() {
+        supportedWebsitesModal.classList.remove('active');
+    });
+    
+    depositNowBtn.addEventListener('click', function() {
+        accountSettingsModal.classList.remove('active');
+        // Scroll to payment options
+        document.querySelector('.deposit-container').scrollIntoView({ 
+            behavior: 'smooth' 
+        });
+    });
+    
+    // Close modals when clicking outside
+    window.addEventListener('click', function(event) {
+        if (event.target === accountSettingsModal) {
+            accountSettingsModal.classList.remove('active');
+        }
+        if (event.target === supportedWebsitesModal) {
+            supportedWebsitesModal.classList.remove('active');
+        }
+    });
+
     // --- Predict Button ---
     predictBtn.addEventListener('click', function() {
         logger('info', 'Predict button clicked');
@@ -462,6 +553,58 @@ document.addEventListener('DOMContentLoaded', function() {
         const minutes = kenyanTime.getMinutes().toString().padStart(2, '0');
         
         currentDateElement.textContent = `${hours}:${minutes} - ${day}/${month}/${year}`;
+    }
+
+    // --- Transaction Ticker ---
+    let tickerInterval;
+    
+    function generateTransactionMessage() {
+        const messages = [
+            "User won 2500 KSH with 3.5x multiplier",
+            "New player joined the game",
+            "Prediction accuracy at 87% this hour",
+            "Jackpot of 10000 KSH claimed",
+            "Server performance: 99.9% uptime",
+            "Over 500 active predictions in the last hour",
+            "User achieved 10x multiplier streak",
+            "New payment system integration successful",
+            "Mobile app usage increased by 35%",
+            "Weekly tournament starting soon"
+        ];
+        
+        return messages[Math.floor(Math.random() * messages.length)];
+    }
+    
+    function addTickerItem() {
+        const message = generateTransactionMessage();
+        const tickerItem = document.createElement('div');
+        tickerItem.className = 'ticker-item';
+        tickerItem.textContent = message;
+        
+        tickerContent.appendChild(tickerItem);
+        
+        // Keep only the last 10 items
+        while (tickerContent.children.length > 10) {
+            tickerContent.removeChild(tickerContent.firstChild);
+        }
+    }
+    
+    function startTransactionTicker() {
+        logger('debug', 'Starting transaction ticker');
+        
+        // Add initial items
+        for (let i = 0; i < 5; i++) {
+            addTickerItem();
+        }
+        
+        // Add new item every 6 seconds
+        tickerInterval = setInterval(addTickerItem, 6000);
+    }
+    
+    function stopTransactionTicker() {
+        logger('debug', 'Stopping transaction ticker');
+        clearInterval(tickerInterval);
+        tickerContent.innerHTML = '';
     }
 
     // --- Live Payments ---

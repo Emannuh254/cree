@@ -358,11 +358,9 @@ cat > public/index.html << 'EOF'
                 <div class="auth-content">
                     <div class="logo">
                         <div class="aviator-logo">
-                            <div class="profile-pic-container">
-                                <img id="profilePic" src="images/login-logo.png" alt="Profile" class="profile-pic">
-                                <div class="profile-overlay">
-                                    <i class="fas fa-camera"></i>
-                                </div>
+                            <!-- Airplane logo instead of profile picture -->
+                            <div class="airplane-logo">
+                                <img src="https://z-cdn-media.chatglm.cn/files/8203491a-897c-47a1-8849-ac0d8050ada7.jpg?auth_key=1866148203-b9b371dd5f3c4c0f9a3ebe284ef988c5-0-35366775c7fa42e48f324c40c3e9d940" alt="Aviator Logo" class="logo-image">
                             </div>
                             <div class="logo-text">
                                 <h1>Aviator</h1>
@@ -437,11 +435,40 @@ cat > public/index.html << 'EOF'
         <!-- Dashboard Screen -->
         <div id="dashboardScreen" class="screen">
             <div class="dashboard-header">
+                <div class="menu-button-container">
+                    <button id="menuButton" class="menu-button">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <div id="menuDropdown" class="menu-dropdown">
+                        <button id="paymentMenuBtn" class="menu-item">
+                            <i class="fas fa-credit-card"></i>
+                            Payment
+                        </button>
+                        <button id="supportedWebsitesBtn" class="menu-item">
+                            <i class="fas fa-globe"></i>
+                            Supported Websites
+                        </button>
+                        <button id="accountSettingsBtn" class="menu-item">
+                            <i class="fas fa-cog"></i>
+                            Account Settings
+                        </button>
+                    </div>
+                </div>
                 <h1>Aviator Predictor</h1>
                 <div class="header-actions">
+                    <div class="user-display">
+                        <span id="userEmail">user@example.com</span>
+                    </div>
                     <button id="logoutBtn" class="btn-icon" title="Logout">
                         <i class="fas fa-sign-out-alt"></i>
                     </button>
+                </div>
+            </div>
+            
+            <!-- Live Transaction Ticker -->
+            <div class="transaction-ticker">
+                <div class="ticker-content" id="tickerContent">
+                    <!-- Transaction messages will be added here dynamically -->
                 </div>
             </div>
             
@@ -645,6 +672,83 @@ cat > public/index.html << 'EOF'
             </div>
         </div>
         
+        <!-- Account Settings Modal -->
+        <div id="accountSettingsModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>Account Settings</h2>
+                    <button id="closeSettingsBtn" class="btn-close">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div class="settings-content">
+                    <div class="settings-item">
+                        <h3>Email Address</h3>
+                        <p id="settingsEmail">user@example.com</p>
+                    </div>
+                    <div class="settings-item">
+                        <h3>Total Prediction Amount Won</h3>
+                        <p class="prediction-amount">0.00 KSH</p>
+                    </div>
+                    <div class="settings-item">
+                        <button id="depositNowBtn" class="deposit-now-btn">
+                            Deposit To Start Prediction Now
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Supported Websites Modal -->
+        <div id="supportedWebsitesModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>Supported Websites</h2>
+                    <button id="closeWebsitesBtn" class="btn-close">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div class="websites-content">
+                    <div class="website-item">
+                        <a href="https://betgr8.or.ke/aviator/" target="_blank">
+                            <img src="https://picsum.photos/seed/betgr8/100/100.jpg" alt="Betgr8">
+                            <span>Betgr8</span>
+                        </a>
+                    </div>
+                    <div class="website-item">
+                        <a href="https://betlion.ke/aviator" target="_blank">
+                            <img src="https://picsum.photos/seed/betlion/100/100.jpg" alt="Betlion">
+                            <span>Betlion</span>
+                        </a>
+                    </div>
+                    <div class="website-item">
+                        <a href="https://aviator-bet.co.ke/betika" target="_blank">
+                            <img src="https://picsum.photos/seed/betika/100/100.jpg" alt="Betika">
+                            <span>Betika</span>
+                        </a>
+                    </div>
+                    <div class="website-item">
+                        <a href="https://betikaviator.com/" target="_blank">
+                            <img src="https://picsum.photos/seed/betik/100/100.jpg" alt="Betik Aviator">
+                            <span>Betik Aviator</span>
+                        </a>
+                    </div>
+                    <div class="website-item">
+                        <a href="https://aviatorbetke.com/" target="_blank">
+                            <img src="https://picsum.photos/seed/aviatorbet/100/100.jpg" alt="Aviator Game">
+                            <span>Aviator Game</span>
+                        </a>
+                    </div>
+                    <div class="website-item">
+                        <a href="https://bantubetaviator.or.ke/" target="_blank">
+                            <img src="https://picsum.photos/seed/bantubet/100/100.jpg" alt="Bantu Bet Aviator">
+                            <span>Bantu Bet Aviator</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
         <!-- Payment Modal -->
         <div id="paymentModal" class="modal">
             <div class="modal-content">
@@ -699,9 +803,9 @@ echo "📄 Creating public CSS file with modern mobile-friendly design..."
 cat > public/css/style.css << 'EOF'
 /* --- Global Styles & Variables --- */
 :root {
-    --bg-primary: #0a0a0a;
-    --bg-secondary: #1a1a1a;
-    --bg-card: rgba(22, 22, 22, 0.95);
+    --bg-primary: #000000;
+    --bg-secondary: #0a0a0a;
+    --bg-card: rgba(10, 10, 10, 0.95);
     --accent-red: #e94560;
     --accent-red-dark: #b73750;
     --accent-red-light: #ff6b6b;
@@ -753,11 +857,7 @@ body {
     align-items: center;
     min-height: 100vh;
     padding: 1rem;
-    background: 
-        radial-gradient(circle at 20% 50%, rgba(233, 69, 96, 0.1) 0%, transparent 50%),
-        radial-gradient(circle at 80% 80%, rgba(102, 126, 234, 0.1) 0%, transparent 50%),
-        radial-gradient(circle at 40% 20%, rgba(255, 215, 0, 0.05) 0%, transparent 50%),
-        linear-gradient(135deg, var(--bg-secondary) 0%, var(--bg-primary) 100%);
+    background: var(--bg-primary);
     overflow: hidden;
 }
 
@@ -769,13 +869,9 @@ body {
     right: 0;
     bottom: 0;
     background: 
-        repeating-linear-gradient(
-            45deg,
-            transparent,
-            transparent 10px,
-            rgba(255, 255, 255, 0.01) 10px,
-            rgba(255, 255, 255, 0.01) 20px
-        );
+        radial-gradient(circle at 20% 50%, rgba(233, 69, 96, 0.1) 0%, transparent 50%),
+        radial-gradient(circle at 80% 80%, rgba(102, 126, 234, 0.1) 0%, transparent 50%),
+        radial-gradient(circle at 40% 20%, rgba(255, 215, 0, 0.05) 0%, transparent 50%);
     pointer-events: none;
 }
 
@@ -786,12 +882,9 @@ body {
     max-width: 420px;
     background: var(--bg-card);
     backdrop-filter: blur(20px);
-    border: 1px solid var(--border-color);
     border-radius: 24px;
     padding: 2.5rem;
-    box-shadow: 
-        0 20px 40px var(--shadow-color),
-        0 0 0 1px rgba(255, 255, 255, 0.05);
+    box-shadow: 0 20px 40px var(--shadow-color);
     animation: slideUp 0.5s ease-out;
 }
 
@@ -819,8 +912,7 @@ body {
     margin-bottom: 1rem;
 }
 
-.profile-pic-container {
-    position: relative;
+.airplane-logo {
     width: 80px;
     height: 80px;
     border-radius: 50%;
@@ -830,38 +922,15 @@ body {
     transition: all 0.3s ease;
 }
 
-.profile-pic-container:hover {
+.airplane-logo:hover {
     transform: scale(1.05);
     box-shadow: 0 8px 20px rgba(233, 69, 96, 0.3);
 }
 
-.profile-pic {
+.logo-image {
     width: 100%;
     height: 100%;
     object-fit: cover;
-}
-
-.profile-overlay {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: rgba(0, 0, 0, 0.7);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    opacity: 0;
-    transition: opacity 0.3s ease;
-}
-
-.profile-pic-container:hover .profile-overlay {
-    opacity: 1;
-}
-
-.profile-overlay i {
-    color: white;
-    font-size: 1.5rem;
 }
 
 .logo-text h1 {
@@ -892,7 +961,7 @@ body {
 .auth-tabs {
     display: flex;
     margin-bottom: 2rem;
-    background: var(--bg-primary);
+    background: var(--bg-secondary);
     border-radius: 16px;
     padding: 0.25rem;
     position: relative;
@@ -953,7 +1022,7 @@ input {
     padding: 1.2rem 1.2rem 1.2rem 3.5rem;
     border: 2px solid transparent;
     border-radius: 16px;
-    background: var(--bg-primary);
+    background: var(--bg-secondary);
     color: var(--text-primary);
     font-size: 1rem;
     transition: all 0.3s ease;
@@ -1079,8 +1148,74 @@ input:focus + .input-border {
     align-items: center;
     padding: 1rem 1.5rem;
     background-color: var(--bg-secondary);
-    border-bottom: 1px solid var(--border-color);
-    backdrop-filter: blur(10px);
+    position: relative;
+}
+
+.menu-button-container {
+    position: relative;
+}
+
+.menu-button {
+    width: 45px;
+    height: 45px;
+    border-radius: 50%;
+    border: none;
+    background: var(--gradient-primary);
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    font-size: 1.2rem;
+}
+
+.menu-button:hover {
+    transform: scale(1.1);
+    box-shadow: 0 5px 15px rgba(233, 69, 96, 0.4);
+}
+
+.menu-dropdown {
+    position: absolute;
+    top: 55px;
+    left: 0;
+    background: var(--bg-card);
+    border-radius: 12px;
+    box-shadow: 0 10px 30px var(--shadow-color);
+    min-width: 200px;
+    z-index: 100;
+    display: none;
+    overflow: hidden;
+}
+
+.menu-dropdown.active {
+    display: block;
+    animation: slideDown 0.3s ease;
+}
+
+.menu-item {
+    width: 100%;
+    padding: 1rem 1.2rem;
+    background: transparent;
+    border: none;
+    color: var(--text-primary);
+    font-size: 0.95rem;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+}
+
+.menu-item:hover {
+    background: rgba(233, 69, 96, 0.1);
+}
+
+.menu-item i {
+    color: var(--accent-red);
+    width: 20px;
+    text-align: center;
 }
 
 .dashboard-header h1 {
@@ -1093,14 +1228,23 @@ input:focus + .input-border {
 
 .header-actions {
     display: flex;
+    align-items: center;
     gap: 1rem;
+}
+
+.user-display {
+    padding: 0.5rem 1rem;
+    background: rgba(233, 69, 96, 0.1);
+    border-radius: 20px;
+    font-size: 0.9rem;
+    color: var(--text-primary);
 }
 
 .btn-icon {
     width: 45px;
     height: 45px;
     border-radius: 50%;
-    border: 1px solid var(--border-color);
+    border: none;
     background: var(--bg-card);
     color: var(--accent-red);
     display: flex;
@@ -1116,19 +1260,45 @@ input:focus + .input-border {
     transform: scale(1.1);
 }
 
+/* Transaction Ticker */
+.transaction-ticker {
+    background: var(--bg-secondary);
+    padding: 0.8rem 0;
+    overflow: hidden;
+    position: relative;
+    height: 40px;
+}
+
+.ticker-content {
+    display: flex;
+    position: absolute;
+    white-space: nowrap;
+    animation: ticker 30s linear infinite;
+}
+
+.ticker-item {
+    color: var(--success-green);
+    padding: 0 2rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+@keyframes ticker {
+    0% { transform: translateX(100%); }
+    100% { transform: translateX(-100%); }
+}
+
 .dashboard-content {
     padding: 1.5rem;
     display: flex;
     flex-direction: column;
     gap: 1.5rem;
-    background: linear-gradient(to bottom, var(--bg-primary), var(--bg-secondary));
+    background: var(--bg-primary);
     min-height: calc(100vh - 73px);
 }
 
 .predictor-container, .deposit-container, .footer-info, .live-payments-container, .strategy-info, .stats-container {
     background: var(--bg-card);
-    backdrop-filter: blur(10px);
-    border: 1px solid var(--border-color);
     border-radius: 20px;
     padding: 1.5rem;
     box-shadow: 0 10px 30px var(--shadow-color);
@@ -1156,11 +1326,10 @@ input:focus + .input-border {
     width: 100%;
     height: 0;
     padding-bottom: 56.25%; /* 16:9 aspect ratio */
-    background: var(--bg-primary);
+    background: var(--bg-secondary);
     border-radius: 20px;
     overflow: hidden;
     margin-bottom: 1rem;
-    border: 2px solid var(--border-color);
 }
 
 .graph-video {
@@ -1170,7 +1339,6 @@ input:focus + .input-border {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    /* Removed blur and transform to make video 100% clear */
 }
 
 .video-overlay {
@@ -1179,7 +1347,7 @@ input:focus + .input-border {
     left: 0;
     right: 0;
     bottom: 0;
-    background: rgba(0, 0, 0, 0.1); /* Reduced opacity for better visibility */
+    background: rgba(0, 0, 0, 0.1);
     pointer-events: none;
 }
 
@@ -1204,10 +1372,9 @@ input:focus + .input-border {
     font-size: 1.2rem;
     font-weight: 600;
     color: var(--text-primary);
-    background: var(--bg-primary);
+    background: var(--bg-secondary);
     padding: 0.5rem 1rem;
     border-radius: 12px;
-    border: 1px solid var(--border-color);
 }
 
 .predict-button-container {
@@ -1302,14 +1469,12 @@ input:focus + .input-border {
     align-items: center;
     justify-content: space-between;
     padding: 1.2rem;
-    background: var(--bg-primary);
+    background: var(--bg-secondary);
     border-radius: 16px;
-    border: 1px solid var(--border-color);
     transition: all 0.3s ease;
 }
 
 .deposit-item:hover {
-    border-color: var(--accent-red);
     transform: translateX(5px);
 }
 
@@ -1364,9 +1529,8 @@ input:focus + .input-border {
     justify-content: space-between;
     align-items: center;
     padding: 0.8rem 1rem;
-    background: var(--bg-primary);
+    background: var(--bg-secondary);
     border-radius: 12px;
-    border: 1px solid var(--border-color);
     animation: fadeIn 0.5s ease;
 }
 
@@ -1388,11 +1552,10 @@ input:focus + .input-border {
 }
 
 .stat-item {
-    background: var(--bg-primary);
+    background: var(--bg-secondary);
     border-radius: 12px;
     padding: 1rem;
     text-align: center;
-    border: 1px solid var(--border-color);
     transition: all 0.3s ease;
 }
 
@@ -1445,9 +1608,8 @@ input:focus + .input-border {
     align-items: center;
     gap: 0.5rem;
     padding: 0.8rem 1rem;
-    background: var(--bg-primary);
+    background: var(--bg-secondary);
     border-radius: 12px;
-    border: 1px solid var(--border-color);
     color: var(--text-primary);
     text-decoration: none;
     transition: all 0.3s ease;
@@ -1493,7 +1655,6 @@ input:focus + .input-border {
 
 .modal-content {
     background: var(--bg-card);
-    border: 1px solid var(--border-color);
     border-radius: 20px;
     width: 90%;
     max-width: 500px;
@@ -1524,7 +1685,7 @@ input:focus + .input-border {
     justify-content: space-between;
     align-items: center;
     padding: 1.5rem;
-    border-bottom: 1px solid var(--border-color);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .modal-header h2 {
@@ -1552,9 +1713,91 @@ input:focus + .input-border {
     background: rgba(233, 69, 96, 0.1);
 }
 
+/* Account Settings Modal */
+.settings-content {
+    padding: 1.5rem;
+}
+
+.settings-item {
+    margin-bottom: 1.5rem;
+}
+
+.settings-item h3 {
+    font-size: 1.1rem;
+    color: var(--text-primary);
+    margin-bottom: 0.5rem;
+}
+
+.settings-item p {
+    color: var(--text-secondary);
+    font-size: 1rem;
+}
+
+.prediction-amount {
+    color: var(--success-green);
+    font-weight: 600;
+    font-size: 1.2rem;
+}
+
+.deposit-now-btn {
+    width: 100%;
+    padding: 1rem;
+    border: none;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--success-green);
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    text-align: center;
+}
+
+.deposit-now-btn:hover {
+    background: rgba(76, 175, 80, 0.1);
+}
+
+/* Supported Websites Modal */
+.websites-content {
+    padding: 1.5rem;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 1rem;
+}
+
+.website-item {
+    text-align: center;
+}
+
+.website-item a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    text-decoration: none;
+    color: var(--text-primary);
+    transition: all 0.3s ease;
+}
+
+.website-item a:hover {
+    transform: translateY(-5px);
+}
+
+.website-item img {
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 2px solid var(--accent-red);
+}
+
+.website-item span {
+    font-size: 0.9rem;
+}
+
 .payment-details {
     padding: 1.5rem;
-    border-bottom: 1px solid var(--border-color);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .payment-details p {
@@ -1701,6 +1944,10 @@ input:focus + .input-border {
     .links-container {
         grid-template-columns: 1fr;
     }
+    
+    .websites-content {
+        grid-template-columns: repeat(2, 1fr);
+    }
 }
 
 @media (max-width: 480px) {
@@ -1742,6 +1989,10 @@ input:focus + .input-border {
     }
     
     .stats-container {
+        grid-template-columns: 1fr;
+    }
+    
+    .websites-content {
         grid-template-columns: 1fr;
     }
 }
@@ -1815,6 +2066,27 @@ document.addEventListener('DOMContentLoaded', function() {
     const processingTimer = document.getElementById('processingTimer');
     const livePaymentsList = document.getElementById('livePaymentsList');
     
+    // Menu elements
+    const menuButton = document.getElementById('menuButton');
+    const menuDropdown = document.getElementById('menuDropdown');
+    const paymentMenuBtn = document.getElementById('paymentMenuBtn');
+    const supportedWebsitesBtn = document.getElementById('supportedWebsitesBtn');
+    const accountSettingsBtn = document.getElementById('accountSettingsBtn');
+    
+    // Modal elements
+    const accountSettingsModal = document.getElementById('accountSettingsModal');
+    const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+    const supportedWebsitesModal = document.getElementById('supportedWebsitesModal');
+    const closeWebsitesBtn = document.getElementById('closeWebsitesBtn');
+    const depositNowBtn = document.getElementById('depositNowBtn');
+    
+    // User display elements
+    const userEmail = document.getElementById('userEmail');
+    const settingsEmail = document.getElementById('settingsEmail');
+    
+    // Transaction ticker
+    const tickerContent = document.getElementById('tickerContent');
+    
     // Stats elements
     const activePlayersElement = document.getElementById('activePlayers');
     const roundsTodayElement = document.getElementById('roundsToday');
@@ -1860,6 +2132,14 @@ document.addEventListener('DOMContentLoaded', function() {
         logger('info', 'Switching to dashboard screen');
         authScreen.classList.remove('active');
         dashboardScreen.classList.add('active');
+        
+        // Display user email
+        const userData = JSON.parse(localStorage.getItem('user') || '{}');
+        if (userData.email) {
+            userEmail.textContent = userData.email;
+            settingsEmail.textContent = userData.email;
+        }
+        
         updateCurrentTime();
         updateCurrentDate();
         setInterval(updateCurrentTime, 1000);
@@ -1867,6 +2147,9 @@ document.addEventListener('DOMContentLoaded', function() {
         
         // Start live payments updates
         startLivePaymentsUpdates();
+        
+        // Start transaction ticker
+        startTransactionTicker();
         
         // Start stats updates
         startStatsUpdates();
@@ -1885,6 +2168,7 @@ document.addEventListener('DOMContentLoaded', function() {
         authScreen.classList.add('active');
         stopLivePaymentsUpdates();
         stopStatsUpdates();
+        stopTransactionTicker();
     }
 
     // --- Tab Switching ---
@@ -2070,6 +2354,64 @@ document.addEventListener('DOMContentLoaded', function() {
         showAuthMessage('You have been logged out', false);
     });
 
+    // --- Menu Dropdown ---
+    menuButton.addEventListener('click', function() {
+        menuDropdown.classList.toggle('active');
+    });
+    
+    // Close menu when clicking outside
+    document.addEventListener('click', function(event) {
+        if (!menuButton.contains(event.target) && !menuDropdown.contains(event.target)) {
+            menuDropdown.classList.remove('active');
+        }
+    });
+    
+    // Menu item handlers
+    paymentMenuBtn.addEventListener('click', function() {
+        menuDropdown.classList.remove('active');
+        // Scroll to payment options
+        document.querySelector('.deposit-container').scrollIntoView({ 
+            behavior: 'smooth' 
+        });
+    });
+    
+    supportedWebsitesBtn.addEventListener('click', function() {
+        menuDropdown.classList.remove('active');
+        supportedWebsitesModal.classList.add('active');
+    });
+    
+    accountSettingsBtn.addEventListener('click', function() {
+        menuDropdown.classList.remove('active');
+        accountSettingsModal.classList.add('active');
+    });
+    
+    // Modal close handlers
+    closeSettingsBtn.addEventListener('click', function() {
+        accountSettingsModal.classList.remove('active');
+    });
+    
+    closeWebsitesBtn.addEventListener('click', function() {
+        supportedWebsitesModal.classList.remove('active');
+    });
+    
+    depositNowBtn.addEventListener('click', function() {
+        accountSettingsModal.classList.remove('active');
+        // Scroll to payment options
+        document.querySelector('.deposit-container').scrollIntoView({ 
+            behavior: 'smooth' 
+        });
+    });
+    
+    // Close modals when clicking outside
+    window.addEventListener('click', function(event) {
+        if (event.target === accountSettingsModal) {
+            accountSettingsModal.classList.remove('active');
+        }
+        if (event.target === supportedWebsitesModal) {
+            supportedWebsitesModal.classList.remove('active');
+        }
+    });
+
     // --- Predict Button ---
     predictBtn.addEventListener('click', function() {
         logger('info', 'Predict button clicked');
@@ -2226,6 +2568,58 @@ document.addEventListener('DOMContentLoaded', function() {
         const minutes = kenyanTime.getMinutes().toString().padStart(2, '0');
         
         currentDateElement.textContent = `${hours}:${minutes} - ${day}/${month}/${year}`;
+    }
+
+    // --- Transaction Ticker ---
+    let tickerInterval;
+    
+    function generateTransactionMessage() {
+        const messages = [
+            "User won 2500 KSH with 3.5x multiplier",
+            "New player joined the game",
+            "Prediction accuracy at 87% this hour",
+            "Jackpot of 10000 KSH claimed",
+            "Server performance: 99.9% uptime",
+            "Over 500 active predictions in the last hour",
+            "User achieved 10x multiplier streak",
+            "New payment system integration successful",
+            "Mobile app usage increased by 35%",
+            "Weekly tournament starting soon"
+        ];
+        
+        return messages[Math.floor(Math.random() * messages.length)];
+    }
+    
+    function addTickerItem() {
+        const message = generateTransactionMessage();
+        const tickerItem = document.createElement('div');
+        tickerItem.className = 'ticker-item';
+        tickerItem.textContent = message;
+        
+        tickerContent.appendChild(tickerItem);
+        
+        // Keep only the last 10 items
+        while (tickerContent.children.length > 10) {
+            tickerContent.removeChild(tickerContent.firstChild);
+        }
+    }
+    
+    function startTransactionTicker() {
+        logger('debug', 'Starting transaction ticker');
+        
+        // Add initial items
+        for (let i = 0; i < 5; i++) {
+            addTickerItem();
+        }
+        
+        // Add new item every 6 seconds
+        tickerInterval = setInterval(addTickerItem, 6000);
+    }
+    
+    function stopTransactionTicker() {
+        logger('debug', 'Stopping transaction ticker');
+        clearInterval(tickerInterval);
+        tickerContent.innerHTML = '';
     }
 
     // --- Live Payments ---
