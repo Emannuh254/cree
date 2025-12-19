@@ -171,21 +171,26 @@ app.post('/api/login', async (req, res) => {
 
 // Lipana STK Push
 app.post('/api/stk-push', authenticateToken, async (req, res) => {
-    const { phone, amount } = req.body;
+    const { phoneNumber, amount } = req.body;
+    const phone = '+254' + phoneNumber;
+    
     logger('info', 'STK Push attempt', { userId: req.user.id, phone, amount });
     
-    if (!phone || !amount) {
-        logger('warn', 'STK Push missing fields', { phone: !!phone, amount: !!amount });
-        return res.status(400).json({ success: false, message: 'Phone number and amount are required' });
+    if (!phoneNumber) {
+        logger('warn', 'STK Push missing phone number');
+        return res.status(400).json({ success: false, message: 'Phone number is required' });
     }
-    if (!/^(\+254|254)/.test(phone)) {
-        logger('warn', 'STK Push invalid phone format', { phone });
-        return res.status(400).json({ success: false, message: 'Invalid phone number format. Use +254XXXXXXXXX.' });
+    
+    if (!amount || amount <= 0) {
+        logger('warn', 'STK Push invalid amount', { amount });
+        return res.status(400).json({ success: false, message: 'Valid amount is required' });
     }
+    
     if (!process.env.LIPANA_SECRET_KEY) {
         logger('error', 'STK Push missing Lipana secret key');
         return res.status(500).json({ success: false, message: 'Server is not configured for payments.' });
     }
+    
     try {
         const response = await axios.post(
             'https://api.lipana.dev/v1/transactions/push-stk',
@@ -201,7 +206,30 @@ app.post('/api/stk-push', authenticateToken, async (req, res) => {
         res.status(200).json({ success: true, data: response.data });
     } catch (error) {
         logger('error', 'STK Push error', { error: error.message, response: error.response?.data });
-        res.status(500).json({ success: false, message: 'Failed to initiate payment. Please try again.' });
+        
+        // Provide more specific error messages based on the response
+        let errorMessage = 'Failed to initiate payment. Please try again.';
+        
+        if (error.response) {
+            // The request was made and the server responded with a status code
+            // that falls out of the range of 2xx
+            if (error.response.data && error.response.data.message) {
+                errorMessage = error.response.data.message;
+            } else if (error.response.status === 400) {
+                errorMessage = 'Invalid phone number or amount. Please check your details and try again.';
+            } else if (error.response.status === 401) {
+                errorMessage = 'Payment service authentication failed. Please contact support.';
+            } else if (error.response.status === 403) {
+                errorMessage = 'Payment service access forbidden. Please contact support.';
+            } else if (error.response.status >= 500) {
+                errorMessage = 'Payment service is currently unavailable. Please try again later.';
+            }
+        } else if (error.request) {
+            // The request was made but no response was received
+            errorMessage = 'Could not connect to payment service. Please check your internet connection and try again.';
+        }
+        
+        res.status(500).json({ success: false, message: errorMessage });
     }
 });
 

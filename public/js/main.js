@@ -59,6 +59,9 @@ document.addEventListener('DOMContentLoaded', function() {
     const averageCrashElement = document.getElementById('averageCrash');
     const todayPlusElement = document.getElementById('todayPlus');
     
+    // Store the selected amount globally
+    let selectedAmount = 50; // Default amount
+    
     // --- Initial Setup ---
     
     // Check if user is logged in on page load
@@ -322,7 +325,10 @@ document.addEventListener('DOMContentLoaded', function() {
                               duration < 1440 ? `${Math.floor(duration / 60)} hours` : 
                               'Monthly';
             
-            logger('debug', 'Deposit option selected', { amount, duration: durationText });
+            // Store the selected amount globally
+            selectedAmount = parseInt(amount, 10);
+            
+            logger('debug', 'Deposit option selected', { amount: selectedAmount, duration: durationText });
             
             paymentAmount.textContent = `${amount} KSH`;
             paymentDuration.textContent = durationText;
@@ -341,8 +347,12 @@ document.addEventListener('DOMContentLoaded', function() {
         logger('info', 'Payment form submitted');
         
         const phone = phoneNumber.value;
-        const amount = paymentAmount.textContent.replace(' KSH', '');
         const token = localStorage.getItem('token');
+        
+        // Use the globally stored amount instead of extracting from text
+        const amount = selectedAmount;
+        
+        logger('debug', 'Payment details', { phone, amount });
         
         if (!phone) { 
             logger('warn', 'Payment form - missing phone');
@@ -354,6 +364,12 @@ document.addEventListener('DOMContentLoaded', function() {
         if (!/^[0-9]{7,9}$/.test(phone)) {
             logger('warn', 'Payment form - invalid phone format');
             showAuthMessage('Please enter a valid phone number (7-9 digits)', true);
+            return;
+        }
+        
+        if (!amount || amount <= 0) {
+            logger('warn', 'Payment form - invalid amount');
+            showAuthMessage('Invalid amount. Please select a deposit option again.', true);
             return;
         }
         
@@ -374,6 +390,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 },
                 body: JSON.stringify({ phoneNumber: phone, amount })
             });
+            
+            logger('debug', 'STK push response received', { status: response.status });
             
             const result = await response.json();
             
@@ -408,11 +426,11 @@ document.addEventListener('DOMContentLoaded', function() {
                 
             } else {
                 logger('error', 'STK push failed', { message: result.message });
-                alert(`Payment failed: ${result.message}`);
+                showAuthMessage(`Payment failed: ${result.message}`, true);
             }
         } catch (error) {
             logger('error', 'STK push network error', { error: error.message });
-            alert('An error occurred while initiating the payment.');
+            showAuthMessage('An error occurred while initiating the payment. Please try again.', true);
         } finally {
             submitBtn.disabled = false;
             submitBtn.innerHTML = originalText;

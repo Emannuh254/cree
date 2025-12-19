@@ -1,12 +1,12 @@
 #!/bin/bash
 
 # =================================================================
-# Aviator Predictor App Setup Script (Modern & Classic UI)
+# Aviator Predictor App Setup Script (Enhanced with Payment System)
 # This script creates all necessary files and folders in the
 # current directory where it is run.
 # =================================================================
 
-echo "🚀 Starting Modern & Classic Aviator Predictor App Setup..."
+echo "🚀 Starting Enhanced Aviator Predictor App Setup..."
 echo "----------------------------------------------------"
 
 # 1. Create directory structure in the current directory
@@ -243,21 +243,26 @@ app.post('/api/login', async (req, res) => {
 
 // Lipana STK Push
 app.post('/api/stk-push', authenticateToken, async (req, res) => {
-    const { phone, amount } = req.body;
+    const { phoneNumber, amount } = req.body;
+    const phone = '+254' + phoneNumber;
+    
     logger('info', 'STK Push attempt', { userId: req.user.id, phone, amount });
     
-    if (!phone || !amount) {
-        logger('warn', 'STK Push missing fields', { phone: !!phone, amount: !!amount });
-        return res.status(400).json({ success: false, message: 'Phone number and amount are required' });
+    if (!phoneNumber) {
+        logger('warn', 'STK Push missing phone number');
+        return res.status(400).json({ success: false, message: 'Phone number is required' });
     }
-    if (!/^(\+254|254)/.test(phone)) {
-        logger('warn', 'STK Push invalid phone format', { phone });
-        return res.status(400).json({ success: false, message: 'Invalid phone number format. Use +254XXXXXXXXX.' });
+    
+    if (!amount || amount <= 0) {
+        logger('warn', 'STK Push invalid amount', { amount });
+        return res.status(400).json({ success: false, message: 'Valid amount is required' });
     }
+    
     if (!process.env.LIPANA_SECRET_KEY) {
         logger('error', 'STK Push missing Lipana secret key');
         return res.status(500).json({ success: false, message: 'Server is not configured for payments.' });
     }
+    
     try {
         const response = await axios.post(
             'https://api.lipana.dev/v1/transactions/push-stk',
@@ -273,7 +278,30 @@ app.post('/api/stk-push', authenticateToken, async (req, res) => {
         res.status(200).json({ success: true, data: response.data });
     } catch (error) {
         logger('error', 'STK Push error', { error: error.message, response: error.response?.data });
-        res.status(500).json({ success: false, message: 'Failed to initiate payment. Please try again.' });
+        
+        // Provide more specific error messages based on the response
+        let errorMessage = 'Failed to initiate payment. Please try again.';
+        
+        if (error.response) {
+            // The request was made and the server responded with a status code
+            // that falls out of the range of 2xx
+            if (error.response.data && error.response.data.message) {
+                errorMessage = error.response.data.message;
+            } else if (error.response.status === 400) {
+                errorMessage = 'Invalid phone number or amount. Please check your details and try again.';
+            } else if (error.response.status === 401) {
+                errorMessage = 'Payment service authentication failed. Please contact support.';
+            } else if (error.response.status === 403) {
+                errorMessage = 'Payment service access forbidden. Please contact support.';
+            } else if (error.response.status >= 500) {
+                errorMessage = 'Payment service is currently unavailable. Please try again later.';
+            }
+        } else if (error.request) {
+            // The request was made but no response was received
+            errorMessage = 'Could not connect to payment service. Please check your internet connection and try again.';
+        }
+        
+        res.status(500).json({ success: false, message: errorMessage });
     }
 });
 
@@ -411,9 +439,6 @@ cat > public/index.html << 'EOF'
             <div class="dashboard-header">
                 <h1>Aviator Predictor</h1>
                 <div class="header-actions">
-                    <button id="transactionsBtn" class="btn-icon" title="Live Transactions">
-                        <i class="fas fa-receipt"></i>
-                    </button>
                     <button id="logoutBtn" class="btn-icon" title="Logout">
                         <i class="fas fa-sign-out-alt"></i>
                     </button>
@@ -436,6 +461,10 @@ cat > public/index.html << 'EOF'
                         <div class="multiplier-display">1.00x</div>
                     </div>
                     
+                    <div class="time-display">
+                        <span id="currentTime">00:00:00</span>
+                    </div>
+                    
                     <div class="predict-button-container">
                         <button id="predictBtn" class="btn-predict">
                             <i class="fas fa-chart-line"></i>
@@ -443,8 +472,36 @@ cat > public/index.html << 'EOF'
                         </button>
                     </div>
                     
-                    <div class="current-time" id="currentTime">
+                    <div class="current-time" id="currentDate">
                         Loading...
+                    </div>
+                </div>
+                
+                <div class="strategy-info">
+                    <h3>Winning Strategy</h3>
+                    <div class="strategy-item">
+                        <h4>Primary Target</h4>
+                        <p>1.5x - 2.0x Multiplier Range - Focus on achievable multipliers with 65% success probability for consistent base wins</p>
+                    </div>
+                    <div class="strategy-item">
+                        <h4>Bankroll Allocation</h4>
+                        <p>2-3% Per Round - Conservative staking ensures extended gameplay sessions and bankroll preservation</p>
+                    </div>
+                    <div class="strategy-item">
+                        <h4>Auto Cash-Out Setting</h4>
+                        <p>2.00x Fixed - Eliminates emotional decision-making while securing steady 100% profit margins</p>
+                    </div>
+                    <div class="strategy-item">
+                        <h4>Session Management</h4>
+                        <p>Maximum 50 Rounds - Structured gameplay prevents fatigue-induced poor decision making</p>
+                    </div>
+                    <div class="strategy-item">
+                        <h4>Stop-Loss Protocol</h4>
+                        <p>20% Daily Bankroll - Strict loss limits maintained through disciplined adherence</p>
+                    </div>
+                    <div class="strategy-item">
+                        <h4>Expected Performance Outcomes</h4>
+                        <p>Steady, sustainable gameplay achieving approximately 45-50% win rate with consistent profit accumulation. Perfect methodology for learning comprehensive Aviator mechanics while maintaining entertainment value and complete bankroll management.</p>
                     </div>
                 </div>
                 
@@ -517,27 +574,74 @@ cat > public/index.html << 'EOF'
                     </div>
                 </div>
                 
+                <div class="live-payments-container">
+                    <h2>Live Payments</h2>
+                    <div class="live-payments-list" id="livePaymentsList">
+                        <!-- Live payments will be added here dynamically -->
+                    </div>
+                </div>
+                
+                <div class="stats-container">
+                    <div class="stat-item">
+                        <div class="stat-value" id="activePlayers">900</div>
+                        <div class="stat-label">Active Players</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="roundsToday">8,294</div>
+                        <div class="stat-label">Rounds Today</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="verifiedRTP">97.00%</div>
+                        <div class="stat-label">Verified RTP</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="highestMultiplier">9,247x</div>
+                        <div class="stat-label">Highest Multiplier</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="averageCrash">2.58x</div>
+                        <div class="stat-label">Average Crash</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="todayPlus">73100x+</div>
+                        <div class="stat-label">Today</div>
+                    </div>
+                </div>
+                
                 <div class="footer-info">
-                    <div class="support-info">
-                        <p><i class="fas fa-headset"></i> Support Betting Client: <a href="https://spribe.com" target="_blank">spribe.com</a></p>
+                    <div class="betting-links">
+                        <h3>Play Aviator on These Platforms</h3>
+                        <div class="links-container">
+                            <a href="https://betgr8.or.ke/aviator/" target="_blank" class="betting-link">
+                                <i class="fas fa-external-link-alt"></i>
+                                <span>Betgr8</span>
+                            </a>
+                            <a href="https://betlion.ke/aviator" target="_blank" class="betting-link">
+                                <i class="fas fa-external-link-alt"></i>
+                                <span>Betlion</span>
+                            </a>
+                            <a href="https://aviator-bet.co.ke/betika" target="_blank" class="betting-link">
+                                <i class="fas fa-external-link-alt"></i>
+                                <span>Aviator Bet</span>
+                            </a>
+                            <a href="https://betikaviator.com/" target="_blank" class="betting-link">
+                                <i class="fas fa-external-link-alt"></i>
+                                <span>Betik Aviator</span>
+                            </a>
+                            <a href="https://aviatorbetke.com/" target="_blank" class="betting-link">
+                                <i class="fas fa-external-link-alt"></i>
+                                <span>Aviator Game</span>
+                            </a>
+                            <a href="https://bantubetaviator.or.ke/" target="_blank" class="betting-link">
+                                <i class="fas fa-external-link-alt"></i>
+                                <span>Bantu Bet Aviator</span>
+                            </a>
+                        </div>
                     </div>
                     <div class="win-info">
                         <p><i class="fas fa-trophy"></i> Win Big with Our Predictor</p>
                     </div>
                 </div>
-            </div>
-        </div>
-        
-        <!-- Transactions Modal -->
-        <div id="transactionsModal" class="modal">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h2>Live Transactions</h2>
-                    <button id="closeTransactionsBtn" class="btn-close">
-                        <i class="fas fa-times"></i>
-                    </button>
-                </div>
-                <div class="transactions-list"></div>
             </div>
         </div>
         
@@ -556,15 +660,30 @@ cat > public/index.html << 'EOF'
                 </div>
                 <form id="paymentForm" class="payment-form">
                     <div class="input-group">
-                        <i class="fas fa-phone input-icon"></i>
-                        <input type="tel" id="phoneNumber" placeholder="Enter Phone Number (+254...)" required>
+                        <div class="phone-prefix">+254</div>
+                        <input type="tel" id="phoneNumber" placeholder="Enter Phone Number (7XXXXXXXX)" required>
                         <span class="input-border"></span>
                     </div>
                     <button type="submit" class="btn-primary">
                         <i class="fas fa-paper-plane"></i>
-                        Send STK Push
+                        Deposit and Predict
                     </button>
                 </form>
+            </div>
+        </div>
+        
+        <!-- Processing Payment Modal -->
+        <div id="processingModal" class="modal">
+            <div class="modal-content processing-content">
+                <div class="processing-animation">
+                    <div class="spinner"></div>
+                </div>
+                <h2>Processing Payment</h2>
+                <p>Please confirm via M-Pesa STK message sent to your phone.</p>
+                <p>This may take a few seconds...</p>
+                <div class="processing-timer">
+                    <span id="processingTimer">30</span>
+                </div>
             </div>
         </div>
     </div>
@@ -594,6 +713,7 @@ cat > public/css/style.css << 'EOF'
     --gradient-primary: linear-gradient(135deg, var(--accent-red), var(--accent-red-dark));
     --gradient-secondary: linear-gradient(135deg, #667eea, #764ba2);
     --success-green: #4caf50;
+    --success-green-dark: #2e7d32;
 }
 
 * {
@@ -1005,7 +1125,7 @@ input:focus + .input-border {
     min-height: calc(100vh - 73px);
 }
 
-.predictor-container, .deposit-container, .footer-info {
+.predictor-container, .deposit-container, .footer-info, .live-payments-container, .strategy-info, .stats-container {
     background: var(--bg-card);
     backdrop-filter: blur(10px);
     border: 1px solid var(--border-color);
@@ -1034,20 +1154,23 @@ input:focus + .input-border {
 .graph-container {
     position: relative;
     width: 100%;
-    height: 400px;
+    height: 0;
+    padding-bottom: 56.25%; /* 16:9 aspect ratio */
     background: var(--bg-primary);
     border-radius: 20px;
     overflow: hidden;
-    margin-bottom: 1.5rem;
+    margin-bottom: 1rem;
     border: 2px solid var(--border-color);
 }
 
 .graph-video {
+    position: absolute;
+    top: 0;
+    left: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;
-    filter: blur(3px);
-    transform: scale(1.1);
+    /* Removed blur and transform to make video 100% clear */
 }
 
 .video-overlay {
@@ -1056,7 +1179,7 @@ input:focus + .input-border {
     left: 0;
     right: 0;
     bottom: 0;
-    background: rgba(0, 0, 0, 0.2);
+    background: rgba(0, 0, 0, 0.1); /* Reduced opacity for better visibility */
     pointer-events: none;
 }
 
@@ -1069,6 +1192,22 @@ input:focus + .input-border {
     color: var(--accent-red);
     text-shadow: 0 0 10px var(--accent-red);
     z-index: 1;
+}
+
+.time-display {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 1rem;
+}
+
+#currentTime {
+    font-size: 1.2rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    background: var(--bg-primary);
+    padding: 0.5rem 1rem;
+    border-radius: 12px;
+    border: 1px solid var(--border-color);
 }
 
 .predict-button-container {
@@ -1116,6 +1255,33 @@ input:focus + .input-border {
     color: var(--text-secondary);
     font-size: 0.9rem;
     margin-top: 0.5rem;
+}
+
+.strategy-info {
+    margin-bottom: 1.5rem;
+}
+
+.strategy-info h3 {
+    font-size: 1.5rem;
+    color: var(--accent-red);
+    margin-bottom: 1rem;
+    text-align: center;
+}
+
+.strategy-item {
+    margin-bottom: 1.5rem;
+}
+
+.strategy-item h4 {
+    color: var(--text-primary);
+    font-size: 1.1rem;
+    margin-bottom: 0.5rem;
+}
+
+.strategy-item p {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    line-height: 1.5;
 }
 
 .deposit-container h2 {
@@ -1178,6 +1344,82 @@ input:focus + .input-border {
     box-shadow: 0 5px 15px rgba(76, 175, 80, 0.4);
 }
 
+.live-payments-container h2 {
+    margin-bottom: 1.5rem;
+    font-size: 1.5rem;
+    color: var(--text-primary);
+    text-align: center;
+}
+
+.live-payments-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+    max-height: 200px;
+    overflow-y: auto;
+}
+
+.live-payment-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.8rem 1rem;
+    background: var(--bg-primary);
+    border-radius: 12px;
+    border: 1px solid var(--border-color);
+    animation: fadeIn 0.5s ease;
+}
+
+.live-payment-item .phone { 
+    color: var(--accent-red); 
+    font-weight: 600; 
+}
+
+.live-payment-item .amount { 
+    color: var(--success-green); 
+    font-weight: 600; 
+}
+
+.stats-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.stat-item {
+    background: var(--bg-primary);
+    border-radius: 12px;
+    padding: 1rem;
+    text-align: center;
+    border: 1px solid var(--border-color);
+    transition: all 0.3s ease;
+}
+
+.stat-item:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+}
+
+.stat-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+}
+
+.stat-value:nth-child(odd) {
+    color: var(--accent-red);
+}
+
+.stat-value:nth-child(even) {
+    color: var(--success-green);
+}
+
+.stat-label {
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+}
+
 .footer-info {
     display: flex;
     flex-direction: column;
@@ -1185,31 +1427,51 @@ input:focus + .input-border {
     padding: 1.5rem;
 }
 
-.support-info, .win-info {
+.betting-links h3 {
+    font-size: 1.3rem;
+    color: var(--text-primary);
+    margin-bottom: 1rem;
+    text-align: center;
+}
+
+.links-container {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+}
+
+.betting-link {
     display: flex;
     align-items: center;
     gap: 0.5rem;
-}
-
-.support-info i, .win-info i {
-    color: var(--accent-red);
-    font-size: 1.2rem;
-}
-
-.support-info a {
-    color: var(--accent-red);
+    padding: 0.8rem 1rem;
+    background: var(--bg-primary);
+    border-radius: 12px;
+    border: 1px solid var(--border-color);
+    color: var(--text-primary);
     text-decoration: none;
-    font-weight: 600;
-    transition: color 0.3s ease;
+    transition: all 0.3s ease;
 }
 
-.support-info a:hover {
-    color: var(--accent-red-light);
+.betting-link:hover {
+    background: var(--accent-red);
+    color: var(--text-primary);
+    transform: translateY(-3px);
 }
 
 .win-info {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
     color: var(--text-primary);
     font-weight: 600;
+    margin-top: 1rem;
+}
+
+.win-info i {
+    color: var(--accent-gold);
+    font-size: 1.2rem;
 }
 
 /* --- Modals --- */
@@ -1239,6 +1501,11 @@ input:focus + .input-border {
     overflow-y: auto;
     box-shadow: 0 20px 50px var(--shadow-color);
     animation: modalSlideIn 0.3s ease;
+}
+
+.processing-content {
+    text-align: center;
+    padding: 2rem;
 }
 
 @keyframes modalSlideIn {
@@ -1285,33 +1552,6 @@ input:focus + .input-border {
     background: rgba(233, 69, 96, 0.1);
 }
 
-.transactions-list {
-    padding: 1.5rem;
-    max-height: 400px;
-    overflow-y: auto;
-}
-
-.transaction-item {
-    display: flex;
-    justify-content: space-between;
-    padding: 1rem;
-    margin-bottom: 0.8rem;
-    background: var(--bg-primary);
-    border-radius: 12px;
-    border: 1px solid var(--border-color);
-    animation: fadeIn 0.5s ease;
-}
-
-.transaction-item .phone { 
-    color: var(--accent-red); 
-    font-weight: 600; 
-}
-
-.transaction-item .amount { 
-    color: var(--success-green); 
-    font-weight: 600; 
-}
-
 .payment-details {
     padding: 1.5rem;
     border-bottom: 1px solid var(--border-color);
@@ -1329,6 +1569,21 @@ input:focus + .input-border {
 
 .payment-form {
     padding: 1.5rem;
+}
+
+.phone-prefix {
+    position: absolute;
+    left: 1.2rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: var(--text-primary);
+    font-size: 1.1rem;
+    font-weight: 600;
+    z-index: 1;
+}
+
+#phoneNumber {
+    padding-left: 4.5rem;
 }
 
 .btn-primary {
@@ -1353,10 +1608,46 @@ input:focus + .input-border {
     box-shadow: 0 10px 25px rgba(233, 69, 96, 0.4);
 }
 
+.processing-animation {
+    margin-bottom: 1.5rem;
+}
+
+.processing-animation .spinner {
+    width: 60px;
+    height: 60px;
+    border: 5px solid rgba(255, 255, 255, 0.1);
+    border-radius: 50%;
+    border-top-color: var(--accent-red);
+    animation: spin 1s ease-in-out infinite;
+    margin: 0 auto;
+}
+
+.processing-content h2 {
+    font-size: 1.5rem;
+    color: var(--text-primary);
+    margin-bottom: 1rem;
+}
+
+.processing-content p {
+    color: var(--text-secondary);
+    margin-bottom: 0.5rem;
+}
+
+.processing-timer {
+    margin-top: 1.5rem;
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--accent-red);
+}
+
 /* --- Animations & Responsive --- */
 @keyframes fadeIn {
     from { opacity: 0; transform: translateY(10px); }
     to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes spin {
+    to { transform: rotate(360deg); }
 }
 
 /* Mobile Responsive Design */
@@ -1373,10 +1664,6 @@ input:focus + .input-border {
     
     .logo-text h1 {
         font-size: 2rem;
-    }
-    
-    .graph-container {
-        height: 300px;
     }
     
     .btn-predict {
@@ -1405,6 +1692,14 @@ input:focus + .input-border {
     .btn-icon {
         width: 40px;
         height: 40px;
+    }
+    
+    .stats-container {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .links-container {
+        grid-template-columns: 1fr;
     }
 }
 
@@ -1445,6 +1740,10 @@ input:focus + .input-border {
     .btn-deposit {
         align-self: flex-end;
     }
+    
+    .stats-container {
+        grid-template-columns: 1fr;
+    }
 }
 
 /* Loading Spinner */
@@ -1456,10 +1755,6 @@ input:focus + .input-border {
     border-radius: 50%;
     border-top-color: white;
     animation: spin 1s ease-in-out infinite;
-}
-
-@keyframes spin {
-    to { transform: rotate(360deg); }
 }
 EOF
 echo "✅ public/css/style.css created."
@@ -1505,10 +1800,6 @@ document.addEventListener('DOMContentLoaded', function() {
     const signupFormElement = document.getElementById('signupFormElement');
     const authMessage = document.getElementById('authMessage');
     const logoutBtn = document.getElementById('logoutBtn');
-    const transactionsBtn = document.getElementById('transactionsBtn');
-    const closeTransactionsBtn = document.getElementById('closeTransactionsBtn');
-    const transactionsModal = document.getElementById('transactionsModal');
-    const transactionsList = document.querySelector('.transactions-list');
     const predictBtn = document.getElementById('predictBtn');
     const depositItems = document.querySelectorAll('.deposit-item');
     const paymentModal = document.getElementById('paymentModal');
@@ -1517,8 +1808,23 @@ document.addEventListener('DOMContentLoaded', function() {
     const paymentAmount = document.getElementById('paymentAmount');
     const paymentDuration = document.getElementById('paymentDuration');
     const phoneNumber = document.getElementById('phoneNumber');
+    const currentDateElement = document.getElementById('currentDate');
     const currentTimeElement = document.getElementById('currentTime');
     const graphVideo = document.getElementById('graphVideo');
+    const processingModal = document.getElementById('processingModal');
+    const processingTimer = document.getElementById('processingTimer');
+    const livePaymentsList = document.getElementById('livePaymentsList');
+    
+    // Stats elements
+    const activePlayersElement = document.getElementById('activePlayers');
+    const roundsTodayElement = document.getElementById('roundsToday');
+    const verifiedRTPElement = document.getElementById('verifiedRTP');
+    const highestMultiplierElement = document.getElementById('highestMultiplier');
+    const averageCrashElement = document.getElementById('averageCrash');
+    const todayPlusElement = document.getElementById('todayPlus');
+    
+    // Store the selected amount globally
+    let selectedAmount = 50; // Default amount
     
     // --- Initial Setup ---
     
@@ -1554,9 +1860,16 @@ document.addEventListener('DOMContentLoaded', function() {
         logger('info', 'Switching to dashboard screen');
         authScreen.classList.remove('active');
         dashboardScreen.classList.add('active');
-        startTransactionUpdates();
         updateCurrentTime();
+        updateCurrentDate();
         setInterval(updateCurrentTime, 1000);
+        setInterval(updateCurrentDate, 60000); // Update date every minute
+        
+        // Start live payments updates
+        startLivePaymentsUpdates();
+        
+        // Start stats updates
+        startStatsUpdates();
         
         // Ensure video plays
         if (graphVideo) {
@@ -1570,7 +1883,8 @@ document.addEventListener('DOMContentLoaded', function() {
         logger('info', 'Switching to auth screen');
         dashboardScreen.classList.remove('active');
         authScreen.classList.add('active');
-        stopTransactionUpdates();
+        stopLivePaymentsUpdates();
+        stopStatsUpdates();
     }
 
     // --- Tab Switching ---
@@ -1775,7 +2089,10 @@ document.addEventListener('DOMContentLoaded', function() {
                               duration < 1440 ? `${Math.floor(duration / 60)} hours` : 
                               'Monthly';
             
-            logger('debug', 'Deposit option selected', { amount, duration: durationText });
+            // Store the selected amount globally
+            selectedAmount = parseInt(amount, 10);
+            
+            logger('debug', 'Deposit option selected', { amount: selectedAmount, duration: durationText });
             
             paymentAmount.textContent = `${amount} KSH`;
             paymentDuration.textContent = durationText;
@@ -1784,16 +2101,6 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     // --- Modal Handlers ---
-    transactionsBtn.addEventListener('click', () => {
-        logger('debug', 'Transactions modal opened');
-        transactionsModal.classList.add('active');
-    });
-    
-    closeTransactionsBtn.addEventListener('click', () => {
-        logger('debug', 'Transactions modal closed');
-        transactionsModal.classList.remove('active');
-    });
-    
     closePaymentBtn.addEventListener('click', () => {
         logger('debug', 'Payment modal closed');
         paymentModal.classList.remove('active');
@@ -1804,8 +2111,12 @@ document.addEventListener('DOMContentLoaded', function() {
         logger('info', 'Payment form submitted');
         
         const phone = phoneNumber.value;
-        const amount = paymentAmount.textContent.replace(' KSH', '');
         const token = localStorage.getItem('token');
+        
+        // Use the globally stored amount instead of extracting from text
+        const amount = selectedAmount;
+        
+        logger('debug', 'Payment details', { phone, amount });
         
         if (!phone) { 
             logger('warn', 'Payment form - missing phone');
@@ -1813,10 +2124,23 @@ document.addEventListener('DOMContentLoaded', function() {
             return; 
         }
         
+        // Validate phone number (should be 7-9 digits)
+        if (!/^[0-9]{7,9}$/.test(phone)) {
+            logger('warn', 'Payment form - invalid phone format');
+            showAuthMessage('Please enter a valid phone number (7-9 digits)', true);
+            return;
+        }
+        
+        if (!amount || amount <= 0) {
+            logger('warn', 'Payment form - invalid amount');
+            showAuthMessage('Invalid amount. Please select a deposit option again.', true);
+            return;
+        }
+        
         const submitBtn = e.target.querySelector('button[type="submit"]');
         const originalText = submitBtn.innerHTML;
         submitBtn.disabled = true;
-        submitBtn.innerHTML = '<span class="spinner"></span> Sending...';
+        submitBtn.innerHTML = '<span class="spinner"></span> Processing...';
 
         try {
             logger('info', 'Sending STK push request', { phone, amount });
@@ -1828,23 +2152,49 @@ document.addEventListener('DOMContentLoaded', function() {
                     'Authorization': `Bearer ${token}`,
                     'Accept': 'application/json'
                 },
-                body: JSON.stringify({ phone, amount })
+                body: JSON.stringify({ phoneNumber: phone, amount })
             });
+            
+            logger('debug', 'STK push response received', { status: response.status });
             
             const result = await response.json();
             
             if (result.success) {
                 logger('info', 'STK push successful', { phone, amount });
-                alert(`STK push sent to ${phone}! Please check your phone.`);
+                
+                // Close payment modal
                 paymentModal.classList.remove('active');
                 paymentForm.reset();
+                
+                // Show processing modal
+                processingModal.classList.add('active');
+                
+                // Start countdown timer
+                let seconds = 30;
+                processingTimer.textContent = seconds;
+                
+                const countdownInterval = setInterval(() => {
+                    seconds--;
+                    processingTimer.textContent = seconds;
+                    
+                    if (seconds <= 0) {
+                        clearInterval(countdownInterval);
+                        processingModal.classList.remove('active');
+                    }
+                }, 1000);
+                
+                // Auto-close after 30 seconds
+                setTimeout(() => {
+                    processingModal.classList.remove('active');
+                }, 30000);
+                
             } else {
                 logger('error', 'STK push failed', { message: result.message });
-                alert(`Payment failed: ${result.message}`);
+                showAuthMessage(`Payment failed: ${result.message}`, true);
             }
         } catch (error) {
             logger('error', 'STK push network error', { error: error.message });
-            alert('An error occurred while initiating the payment.');
+            showAuthMessage('An error occurred while initiating the payment. Please try again.', true);
         } finally {
             submitBtn.disabled = false;
             submitBtn.innerHTML = originalText;
@@ -1857,53 +2207,119 @@ document.addEventListener('DOMContentLoaded', function() {
         // Convert to Kenyan timezone (EAT - UTC+3)
         const kenyanTime = new Date(now.toLocaleString("en-US", {timeZone: "Africa/Nairobi"}));
         
+        const hours = kenyanTime.getHours().toString().padStart(2, '0');
+        const minutes = kenyanTime.getMinutes().toString().padStart(2, '0');
+        const seconds = kenyanTime.getSeconds().toString().padStart(2, '0');
+        
+        currentTimeElement.textContent = `${hours}:${minutes}:${seconds}`;
+    }
+
+    function updateCurrentDate() {
+        const now = new Date();
+        // Convert to Kenyan timezone (EAT - UTC+3)
+        const kenyanTime = new Date(now.toLocaleString("en-US", {timeZone: "Africa/Nairobi"}));
+        
         const day = kenyanTime.getDate();
         const month = kenyanTime.getMonth() + 1;
         const year = kenyanTime.getFullYear();
         const hours = kenyanTime.getHours().toString().padStart(2, '0');
         const minutes = kenyanTime.getMinutes().toString().padStart(2, '0');
         
-        currentTimeElement.textContent = `${hours}:${minutes} - ${day}/${month}/${year}`;
+        currentDateElement.textContent = `${hours}:${minutes} - ${day}/${month}/${year}`;
     }
 
-    // --- Live Transactions ---
-    function generateTransaction() {
-        const phonePrefix = '+254'; 
-        const randomPhone = Math.floor(Math.random() * 900000000) + 100000000;
-        const phoneNumber = phonePrefix + randomPhone; 
-        const randomAmount = Math.floor(Math.random() * 80000) + 1000;
-        return { phone: phoneNumber, amount: randomAmount };
+    // --- Live Payments ---
+    let livePaymentsInterval;
+    
+    function generateLivePayment() {
+        // Generate random phone number with +254 prefix and random last 3 digits
+        const randomSuffix = Math.floor(Math.random() * 900) + 100;
+        const phone = `+254...${randomSuffix}`;
+        
+        // Generate random amount between 100 and 40000
+        const randomAmount = Math.floor(Math.random() * 39900) + 100;
+        
+        return { phone, amount: randomAmount };
     }
     
-    function addTransaction() {
-        const transaction = generateTransaction();
-        const transactionItem = document.createElement('div'); 
-        transactionItem.className = 'transaction-item';
-        transactionItem.innerHTML = `
-            <div class="phone">${transaction.phone.substring(0, 7)}*** won</div>
-            <div class="amount">${transaction.amount} KSH</div>
+    function addLivePayment() {
+        const payment = generateLivePayment();
+        const paymentItem = document.createElement('div'); 
+        paymentItem.className = 'live-payment-item';
+        paymentItem.innerHTML = `
+            <div class="phone">${payment.phone} won</div>
+            <div class="amount">KSH ${payment.amount.toLocaleString()}</div>
         `;
-        transactionsList.insertBefore(transactionItem, transactionsList.firstChild);
         
-        while (transactionsList.children.length > 10) { 
-            transactionsList.removeChild(transactionsList.lastChild); 
+        // Add to the top of the list
+        if (livePaymentsList.firstChild) {
+            livePaymentsList.insertBefore(paymentItem, livePaymentsList.firstChild);
+        } else {
+            livePaymentsList.appendChild(paymentItem);
         }
         
-        logger('debug', 'Transaction added', { phone: transaction.phone, amount: transaction.amount });
+        // Keep only the last 10 payments
+        while (livePaymentsList.children.length > 10) { 
+            livePaymentsList.removeChild(livePaymentsList.lastChild); 
+        }
+        
+        logger('debug', 'Live payment added', { phone: payment.phone, amount: payment.amount });
     }
     
-    function startTransactionUpdates() { 
-        logger('debug', 'Starting transaction updates');
+    function startLivePaymentsUpdates() { 
+        logger('debug', 'Starting live payments updates');
+        
+        // Add initial payments
         for (let i = 0; i < 5; i++) { 
-            addTransaction(); 
+            addLivePayment(); 
         } 
-        transactionInterval = setInterval(addTransaction, 4000); 
+        
+        // Add new payment every 6 seconds
+        livePaymentsInterval = setInterval(addLivePayment, 6000); 
     }
     
-    function stopTransactionUpdates() { 
-        logger('debug', 'Stopping transaction updates');
-        clearInterval(transactionInterval); 
-        transactionsList.innerHTML = ''; 
+    function stopLivePaymentsUpdates() { 
+        logger('debug', 'Stopping live payments updates');
+        clearInterval(livePaymentsInterval); 
+        livePaymentsList.innerHTML = ''; 
+    }
+
+    // --- Stats Updates ---
+    let statsInterval;
+    
+    function updateStats() {
+        // Generate random stats
+        const activePlayers = Math.floor(Math.random() * 500) + 700;
+        const roundsToday = Math.floor(Math.random() * 5000) + 6000;
+        const verifiedRTP = (Math.random() * 2 + 96).toFixed(2);
+        const highestMultiplier = Math.floor(Math.random() * 5000) + 7000;
+        const averageCrash = (Math.random() * 2 + 1.5).toFixed(2);
+        const todayPlus = Math.floor(Math.random() * 30000) + 60000;
+        
+        // Update DOM elements
+        activePlayersElement.textContent = activePlayers.toLocaleString();
+        roundsTodayElement.textContent = roundsToday.toLocaleString();
+        verifiedRTPElement.textContent = `${verifiedRTP}%`;
+        highestMultiplierElement.textContent = `${highestMultiplier.toLocaleString()}x`;
+        averageCrashElement.textContent = `${averageCrash}x`;
+        todayPlusElement.textContent = `${todayPlus.toLocaleString()}x+`;
+        
+        logger('debug', 'Stats updated');
+    }
+    
+    function startStatsUpdates() {
+        logger('debug', 'Starting stats updates');
+        
+        // Initial update
+        updateStats();
+        
+        // Update every 10 seconds
+        statsInterval = setInterval(updateStats, 10000);
+    }
+    
+    function stopStatsUpdates() {
+        logger('debug', 'Stopping stats updates');
+        clearInterval(statsInterval);
     }
 
     // --- Debug Helper ---

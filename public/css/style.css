@@ -471,8 +471,7 @@ input:focus + .input-border {
     width: 100%;
     height: 100%;
     object-fit: cover;
-    filter: blur(3px);
-    transform: scale(1.1);
+    /* Removed blur and transform to make video 100% clear */
 }
 
 .video-overlay {
@@ -481,7 +480,7 @@ input:focus + .input-border {
     left: 0;
     right: 0;
     bottom: 0;
-    background: rgba(0, 0, 0, 0.2);
+    background: rgba(0, 0, 0, 0.1); /* Reduced opacity for better visibility */
     pointer-events: none;
 }
 
