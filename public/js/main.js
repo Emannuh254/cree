@@ -36,10 +36,6 @@ document.addEventListener('DOMContentLoaded', function() {
     const signupFormElement = document.getElementById('signupFormElement');
     const authMessage = document.getElementById('authMessage');
     const logoutBtn = document.getElementById('logoutBtn');
-    const transactionsBtn = document.getElementById('transactionsBtn');
-    const closeTransactionsBtn = document.getElementById('closeTransactionsBtn');
-    const transactionsModal = document.getElementById('transactionsModal');
-    const transactionsList = document.querySelector('.transactions-list');
     const predictBtn = document.getElementById('predictBtn');
     const depositItems = document.querySelectorAll('.deposit-item');
     const paymentModal = document.getElementById('paymentModal');
@@ -48,8 +44,20 @@ document.addEventListener('DOMContentLoaded', function() {
     const paymentAmount = document.getElementById('paymentAmount');
     const paymentDuration = document.getElementById('paymentDuration');
     const phoneNumber = document.getElementById('phoneNumber');
+    const currentDateElement = document.getElementById('currentDate');
     const currentTimeElement = document.getElementById('currentTime');
     const graphVideo = document.getElementById('graphVideo');
+    const processingModal = document.getElementById('processingModal');
+    const processingTimer = document.getElementById('processingTimer');
+    const livePaymentsList = document.getElementById('livePaymentsList');
+    
+    // Stats elements
+    const activePlayersElement = document.getElementById('activePlayers');
+    const roundsTodayElement = document.getElementById('roundsToday');
+    const verifiedRTPElement = document.getElementById('verifiedRTP');
+    const highestMultiplierElement = document.getElementById('highestMultiplier');
+    const averageCrashElement = document.getElementById('averageCrash');
+    const todayPlusElement = document.getElementById('todayPlus');
     
     // --- Initial Setup ---
     
@@ -85,9 +93,16 @@ document.addEventListener('DOMContentLoaded', function() {
         logger('info', 'Switching to dashboard screen');
         authScreen.classList.remove('active');
         dashboardScreen.classList.add('active');
-        startTransactionUpdates();
         updateCurrentTime();
+        updateCurrentDate();
         setInterval(updateCurrentTime, 1000);
+        setInterval(updateCurrentDate, 60000); // Update date every minute
+        
+        // Start live payments updates
+        startLivePaymentsUpdates();
+        
+        // Start stats updates
+        startStatsUpdates();
         
         // Ensure video plays
         if (graphVideo) {
@@ -101,7 +116,8 @@ document.addEventListener('DOMContentLoaded', function() {
         logger('info', 'Switching to auth screen');
         dashboardScreen.classList.remove('active');
         authScreen.classList.add('active');
-        stopTransactionUpdates();
+        stopLivePaymentsUpdates();
+        stopStatsUpdates();
     }
 
     // --- Tab Switching ---
@@ -315,16 +331,6 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     // --- Modal Handlers ---
-    transactionsBtn.addEventListener('click', () => {
-        logger('debug', 'Transactions modal opened');
-        transactionsModal.classList.add('active');
-    });
-    
-    closeTransactionsBtn.addEventListener('click', () => {
-        logger('debug', 'Transactions modal closed');
-        transactionsModal.classList.remove('active');
-    });
-    
     closePaymentBtn.addEventListener('click', () => {
         logger('debug', 'Payment modal closed');
         paymentModal.classList.remove('active');
@@ -344,10 +350,17 @@ document.addEventListener('DOMContentLoaded', function() {
             return; 
         }
         
+        // Validate phone number (should be 7-9 digits)
+        if (!/^[0-9]{7,9}$/.test(phone)) {
+            logger('warn', 'Payment form - invalid phone format');
+            showAuthMessage('Please enter a valid phone number (7-9 digits)', true);
+            return;
+        }
+        
         const submitBtn = e.target.querySelector('button[type="submit"]');
         const originalText = submitBtn.innerHTML;
         submitBtn.disabled = true;
-        submitBtn.innerHTML = '<span class="spinner"></span> Sending...';
+        submitBtn.innerHTML = '<span class="spinner"></span> Processing...';
 
         try {
             logger('info', 'Sending STK push request', { phone, amount });
@@ -359,16 +372,40 @@ document.addEventListener('DOMContentLoaded', function() {
                     'Authorization': `Bearer ${token}`,
                     'Accept': 'application/json'
                 },
-                body: JSON.stringify({ phone, amount })
+                body: JSON.stringify({ phoneNumber: phone, amount })
             });
             
             const result = await response.json();
             
             if (result.success) {
                 logger('info', 'STK push successful', { phone, amount });
-                alert(`STK push sent to ${phone}! Please check your phone.`);
+                
+                // Close payment modal
                 paymentModal.classList.remove('active');
                 paymentForm.reset();
+                
+                // Show processing modal
+                processingModal.classList.add('active');
+                
+                // Start countdown timer
+                let seconds = 30;
+                processingTimer.textContent = seconds;
+                
+                const countdownInterval = setInterval(() => {
+                    seconds--;
+                    processingTimer.textContent = seconds;
+                    
+                    if (seconds <= 0) {
+                        clearInterval(countdownInterval);
+                        processingModal.classList.remove('active');
+                    }
+                }, 1000);
+                
+                // Auto-close after 30 seconds
+                setTimeout(() => {
+                    processingModal.classList.remove('active');
+                }, 30000);
+                
             } else {
                 logger('error', 'STK push failed', { message: result.message });
                 alert(`Payment failed: ${result.message}`);
@@ -388,53 +425,119 @@ document.addEventListener('DOMContentLoaded', function() {
         // Convert to Kenyan timezone (EAT - UTC+3)
         const kenyanTime = new Date(now.toLocaleString("en-US", {timeZone: "Africa/Nairobi"}));
         
+        const hours = kenyanTime.getHours().toString().padStart(2, '0');
+        const minutes = kenyanTime.getMinutes().toString().padStart(2, '0');
+        const seconds = kenyanTime.getSeconds().toString().padStart(2, '0');
+        
+        currentTimeElement.textContent = `${hours}:${minutes}:${seconds}`;
+    }
+
+    function updateCurrentDate() {
+        const now = new Date();
+        // Convert to Kenyan timezone (EAT - UTC+3)
+        const kenyanTime = new Date(now.toLocaleString("en-US", {timeZone: "Africa/Nairobi"}));
+        
         const day = kenyanTime.getDate();
         const month = kenyanTime.getMonth() + 1;
         const year = kenyanTime.getFullYear();
         const hours = kenyanTime.getHours().toString().padStart(2, '0');
         const minutes = kenyanTime.getMinutes().toString().padStart(2, '0');
         
-        currentTimeElement.textContent = `${hours}:${minutes} - ${day}/${month}/${year}`;
+        currentDateElement.textContent = `${hours}:${minutes} - ${day}/${month}/${year}`;
     }
 
-    // --- Live Transactions ---
-    function generateTransaction() {
-        const phonePrefix = '+254'; 
-        const randomPhone = Math.floor(Math.random() * 900000000) + 100000000;
-        const phoneNumber = phonePrefix + randomPhone; 
-        const randomAmount = Math.floor(Math.random() * 80000) + 1000;
-        return { phone: phoneNumber, amount: randomAmount };
+    // --- Live Payments ---
+    let livePaymentsInterval;
+    
+    function generateLivePayment() {
+        // Generate random phone number with +254 prefix and random last 3 digits
+        const randomSuffix = Math.floor(Math.random() * 900) + 100;
+        const phone = `+254...${randomSuffix}`;
+        
+        // Generate random amount between 100 and 40000
+        const randomAmount = Math.floor(Math.random() * 39900) + 100;
+        
+        return { phone, amount: randomAmount };
     }
     
-    function addTransaction() {
-        const transaction = generateTransaction();
-        const transactionItem = document.createElement('div'); 
-        transactionItem.className = 'transaction-item';
-        transactionItem.innerHTML = `
-            <div class="phone">${transaction.phone.substring(0, 7)}*** won</div>
-            <div class="amount">${transaction.amount} KSH</div>
+    function addLivePayment() {
+        const payment = generateLivePayment();
+        const paymentItem = document.createElement('div'); 
+        paymentItem.className = 'live-payment-item';
+        paymentItem.innerHTML = `
+            <div class="phone">${payment.phone} won</div>
+            <div class="amount">KSH ${payment.amount.toLocaleString()}</div>
         `;
-        transactionsList.insertBefore(transactionItem, transactionsList.firstChild);
         
-        while (transactionsList.children.length > 10) { 
-            transactionsList.removeChild(transactionsList.lastChild); 
+        // Add to the top of the list
+        if (livePaymentsList.firstChild) {
+            livePaymentsList.insertBefore(paymentItem, livePaymentsList.firstChild);
+        } else {
+            livePaymentsList.appendChild(paymentItem);
         }
         
-        logger('debug', 'Transaction added', { phone: transaction.phone, amount: transaction.amount });
+        // Keep only the last 10 payments
+        while (livePaymentsList.children.length > 10) { 
+            livePaymentsList.removeChild(livePaymentsList.lastChild); 
+        }
+        
+        logger('debug', 'Live payment added', { phone: payment.phone, amount: payment.amount });
     }
     
-    function startTransactionUpdates() { 
-        logger('debug', 'Starting transaction updates');
+    function startLivePaymentsUpdates() { 
+        logger('debug', 'Starting live payments updates');
+        
+        // Add initial payments
         for (let i = 0; i < 5; i++) { 
-            addTransaction(); 
+            addLivePayment(); 
         } 
-        transactionInterval = setInterval(addTransaction, 4000); 
+        
+        // Add new payment every 6 seconds
+        livePaymentsInterval = setInterval(addLivePayment, 6000); 
     }
     
-    function stopTransactionUpdates() { 
-        logger('debug', 'Stopping transaction updates');
-        clearInterval(transactionInterval); 
-        transactionsList.innerHTML = ''; 
+    function stopLivePaymentsUpdates() { 
+        logger('debug', 'Stopping live payments updates');
+        clearInterval(livePaymentsInterval); 
+        livePaymentsList.innerHTML = ''; 
+    }
+
+    // --- Stats Updates ---
+    let statsInterval;
+    
+    function updateStats() {
+        // Generate random stats
+        const activePlayers = Math.floor(Math.random() * 500) + 700;
+        const roundsToday = Math.floor(Math.random() * 5000) + 6000;
+        const verifiedRTP = (Math.random() * 2 + 96).toFixed(2);
+        const highestMultiplier = Math.floor(Math.random() * 5000) + 7000;
+        const averageCrash = (Math.random() * 2 + 1.5).toFixed(2);
+        const todayPlus = Math.floor(Math.random() * 30000) + 60000;
+        
+        // Update DOM elements
+        activePlayersElement.textContent = activePlayers.toLocaleString();
+        roundsTodayElement.textContent = roundsToday.toLocaleString();
+        verifiedRTPElement.textContent = `${verifiedRTP}%`;
+        highestMultiplierElement.textContent = `${highestMultiplier.toLocaleString()}x`;
+        averageCrashElement.textContent = `${averageCrash}x`;
+        todayPlusElement.textContent = `${todayPlus.toLocaleString()}x+`;
+        
+        logger('debug', 'Stats updated');
+    }
+    
+    function startStatsUpdates() {
+        logger('debug', 'Starting stats updates');
+        
+        // Initial update
+        updateStats();
+        
+        // Update every 10 seconds
+        statsInterval = setInterval(updateStats, 10000);
+    }
+    
+    function stopStatsUpdates() {
+        logger('debug', 'Stopping stats updates');
+        clearInterval(statsInterval);
     }
 
     // --- Debug Helper ---

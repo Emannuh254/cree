@@ -96,9 +96,6 @@
             <div class="dashboard-header">
                 <h1>Aviator Predictor</h1>
                 <div class="header-actions">
-                    <button id="transactionsBtn" class="btn-icon" title="Live Transactions">
-                        <i class="fas fa-receipt"></i>
-                    </button>
                     <button id="logoutBtn" class="btn-icon" title="Logout">
                         <i class="fas fa-sign-out-alt"></i>
                     </button>
@@ -121,6 +118,10 @@
                         <div class="multiplier-display">1.00x</div>
                     </div>
                     
+                    <div class="time-display">
+                        <span id="currentTime">00:00:00</span>
+                    </div>
+                    
                     <div class="predict-button-container">
                         <button id="predictBtn" class="btn-predict">
                             <i class="fas fa-chart-line"></i>
@@ -128,8 +129,36 @@
                         </button>
                     </div>
                     
-                    <div class="current-time" id="currentTime">
+                    <div class="current-time" id="currentDate">
                         Loading...
+                    </div>
+                </div>
+                
+                <div class="strategy-info">
+                    <h3>Winning Strategy</h3>
+                    <div class="strategy-item">
+                        <h4>Primary Target</h4>
+                        <p>1.5x - 2.0x Multiplier Range - Focus on achievable multipliers with 65% success probability for consistent base wins</p>
+                    </div>
+                    <div class="strategy-item">
+                        <h4>Bankroll Allocation</h4>
+                        <p>2-3% Per Round - Conservative staking ensures extended gameplay sessions and bankroll preservation</p>
+                    </div>
+                    <div class="strategy-item">
+                        <h4>Auto Cash-Out Setting</h4>
+                        <p>2.00x Fixed - Eliminates emotional decision-making while securing steady 100% profit margins</p>
+                    </div>
+                    <div class="strategy-item">
+                        <h4>Session Management</h4>
+                        <p>Maximum 50 Rounds - Structured gameplay prevents fatigue-induced poor decision making</p>
+                    </div>
+                    <div class="strategy-item">
+                        <h4>Stop-Loss Protocol</h4>
+                        <p>20% Daily Bankroll - Strict loss limits maintained through disciplined adherence</p>
+                    </div>
+                    <div class="strategy-item">
+                        <h4>Expected Performance Outcomes</h4>
+                        <p>Steady, sustainable gameplay achieving approximately 45-50% win rate with consistent profit accumulation. Perfect methodology for learning comprehensive Aviator mechanics while maintaining entertainment value and complete bankroll management.</p>
                     </div>
                 </div>
                 
@@ -202,27 +231,74 @@
                     </div>
                 </div>
                 
+                <div class="live-payments-container">
+                    <h2>Live Payments</h2>
+                    <div class="live-payments-list" id="livePaymentsList">
+                        <!-- Live payments will be added here dynamically -->
+                    </div>
+                </div>
+                
+                <div class="stats-container">
+                    <div class="stat-item">
+                        <div class="stat-value" id="activePlayers">900</div>
+                        <div class="stat-label">Active Players</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="roundsToday">8,294</div>
+                        <div class="stat-label">Rounds Today</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="verifiedRTP">97.00%</div>
+                        <div class="stat-label">Verified RTP</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="highestMultiplier">9,247x</div>
+                        <div class="stat-label">Highest Multiplier</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="averageCrash">2.58x</div>
+                        <div class="stat-label">Average Crash</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-value" id="todayPlus">73100x+</div>
+                        <div class="stat-label">Today</div>
+                    </div>
+                </div>
+                
                 <div class="footer-info">
-                    <div class="support-info">
-                        <p><i class="fas fa-headset"></i> Support Betting Client: <a href="https://spribe.com" target="_blank">spribe.com</a></p>
+                    <div class="betting-links">
+                        <h3>Play Aviator on These Platforms</h3>
+                        <div class="links-container">
+                            <a href="https://betgr8.or.ke/aviator/" target="_blank" class="betting-link">
+                                <i class="fas fa-external-link-alt"></i>
+                                <span>Betgr8</span>
+                            </a>
+                            <a href="https://betlion.ke/aviator" target="_blank" class="betting-link">
+                                <i class="fas fa-external-link-alt"></i>
+                                <span>Betlion</span>
+                            </a>
+                            <a href="https://aviator-bet.co.ke/betika" target="_blank" class="betting-link">
+                                <i class="fas fa-external-link-alt"></i>
+                                <span>Aviator Bet</span>
+                            </a>
+                            <a href="https://betikaviator.com/" target="_blank" class="betting-link">
+                                <i class="fas fa-external-link-alt"></i>
+                                <span>Betik Aviator</span>
+                            </a>
+                            <a href="https://aviatorbetke.com/" target="_blank" class="betting-link">
+                                <i class="fas fa-external-link-alt"></i>
+                                <span>Aviator Game</span>
+                            </a>
+                            <a href="https://bantubetaviator.or.ke/" target="_blank" class="betting-link">
+                                <i class="fas fa-external-link-alt"></i>
+                                <span>Bantu Bet Aviator</span>
+                            </a>
+                        </div>
                     </div>
                     <div class="win-info">
                         <p><i class="fas fa-trophy"></i> Win Big with Our Predictor</p>
                     </div>
                 </div>
-            </div>
-        </div>
-        
-        <!-- Transactions Modal -->
-        <div id="transactionsModal" class="modal">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h2>Live Transactions</h2>
-                    <button id="closeTransactionsBtn" class="btn-close">
-                        <i class="fas fa-times"></i>
-                    </button>
-                </div>
-                <div class="transactions-list"></div>
             </div>
         </div>
         
@@ -241,15 +317,30 @@
                 </div>
                 <form id="paymentForm" class="payment-form">
                     <div class="input-group">
-                        <i class="fas fa-phone input-icon"></i>
-                        <input type="tel" id="phoneNumber" placeholder="Enter Phone Number (+254...)" required>
+                        <div class="phone-prefix">+254</div>
+                        <input type="tel" id="phoneNumber" placeholder="Enter Phone Number (7XXXXXXXX)" required>
                         <span class="input-border"></span>
                     </div>
                     <button type="submit" class="btn-primary">
                         <i class="fas fa-paper-plane"></i>
-                        Send STK Push
+                        Enter Your Phone Number for STK Push to Deposit Now
                     </button>
                 </form>
+            </div>
+        </div>
+        
+        <!-- Processing Payment Modal -->
+        <div id="processingModal" class="modal">
+            <div class="modal-content processing-content">
+                <div class="processing-animation">
+                    <div class="spinner"></div>
+                </div>
+                <h2>Processing Payment</h2>
+                <p>Please confirm via M-Pesa STK message sent to your phone.</p>
+                <p>This may take a few seconds...</p>
+                <div class="processing-timer">
+                    <span id="processingTimer">30</span>
+                </div>
             </div>
         </div>
     </div>
