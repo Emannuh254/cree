@@ -482,7 +482,7 @@ cat > public/index.html << 'EOF'
                     <div class="graph-container">
                         <video id="graphVideo" autoplay loop muted playsinline class="graph-video">
                             <source src="videos/graph-video.mp4" type="video/mp4">
-                            Your browser does not support the video tag.
+                            Your browser does not support video tag.
                         </video>
                         <div class="video-overlay"></div>
                         <div class="multiplier-display">1.00x</div>
@@ -663,10 +663,21 @@ cat > public/index.html << 'EOF'
                                 <i class="fas fa-external-link-alt"></i>
                                 <span>Bantu Bet Aviator</span>
                             </a>
+                            <a href="https://bangbet.com/" target="_blank" class="betting-link">
+                                <i class="fas fa-external-link-alt"></i>
+                                <span>Bangbet</span>
+                            </a>
+                            <a href="https://bongobongo.com/" target="_blank" class="betting-link">
+                                <i class="fas fa-external-link-alt"></i>
+                                <span>Bongobongo</span>
+                            </a>
                         </div>
                     </div>
                     <div class="win-info">
                         <p><i class="fas fa-trophy"></i> Win Big with Our Predictor</p>
+                    </div>
+                    <div class="copyright">
+                        <p>©2025 PREDICT MORE</p>
                     </div>
                 </div>
             </div>
@@ -813,15 +824,16 @@ body {
 .notification {
     background: var(--success-green);
     color: white;
-    padding: 15px 20px;
-    border-radius: 10px;
+    padding: 10px 15px;
+    border-radius: 8px;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
     animation: slideInRight 0.5s ease, fadeOut 0.5s ease 4.5s forwards;
     display: flex;
     align-items: center;
-    gap: 10px;
-    min-width: 250px;
+    gap: 8px;
+    min-width: 200px;
     font-weight: 600;
+    font-size: 0.9rem;
 }
 
 @keyframes slideInRight {
@@ -1627,6 +1639,18 @@ input:focus + .input-border {
     margin-right: 0.5rem;
 }
 
+.copyright {
+    text-align: center;
+    padding: 1rem;
+    background: var(--bg-secondary);
+    border-radius: 12px;
+}
+
+.copyright p {
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+}
+
 /* --- Modals --- */
 .modal {
     display: none;
@@ -2416,19 +2440,16 @@ function showNotification(message, type = 'success') {
 
 // Generate win notifications
 function generateWinNotifications() {
-    // Generate random phone number with +254 prefix and random last 3 digits
+    // Generate random phone number with +254xxx prefix and random last 3 digits
     const randomSuffix = Math.floor(Math.random() * 900) + 100;
-    const phoneNumber = `+254....${randomSuffix}`;
+    const phoneNumber = `+254xxx${randomSuffix}`;
     
     // Generate random win amount
     const winAmounts = [250, 500, 750, 1000, 1500, 2000, 2500, 3000, 5000];
     const randomAmount = winAmounts[Math.floor(Math.random() * winAmounts.length)];
     
-    // Generate random crash multiplier
-    const crashMultiplier = (1.5 + Math.random() * 4).toFixed(2);
-    
     // Show notification
-    showNotification(`${phoneNumber} won KSH ${randomAmount} and crashed out at ${crashMultiplier}x`, 'success');
+    showNotification(`${phoneNumber} won KSH ${randomAmount}`, 'success');
 }
 
 // Update time
@@ -2486,10 +2507,14 @@ function generateLivePayments() {
 
 // Add live payment to list
 function addLivePayment(phone, amount) {
+    // Generate random last 3 digits for phone number
+    const randomSuffix = Math.floor(Math.random() * 900) + 100;
+    const formattedPhone = `+254xxx${randomSuffix}`;
+    
     const paymentItem = document.createElement('div');
     paymentItem.className = 'live-payment-item';
     paymentItem.innerHTML = `
-        <span class="phone">+254${phone}</span>
+        <span class="phone">${formattedPhone}</span>
         <span class="amount">${amount} KSH</span>
     `;
     
@@ -2537,10 +2562,14 @@ echo "- Added Sign Out option in menu"
 echo "- Removed Supported Websites button from menu"
 echo "- Predict button now redirects to payment options"
 echo "- Account Settings 'Deposit and Predict' button redirects to payment options"
-echo "- Notifications now show '+254....XXX won KSH XXX and crashed out at X.XXx' format"
+echo "- Notifications now show '+254xxxXXX won KSH XXX' format (smaller size)"
+echo "- Removed 'and crashed out at' from notifications"
 echo "- STK Push timer counts down from 30 seconds"
 echo "- Phone number validation shows error for numbers starting with 07"
 echo "- Payment button in menu redirects to payment options"
+echo "- Live transaction numbers now show as '+254xxxXXX' format"
+echo "- Added Bangbet and Bongobongo to supported websites"
+echo "- Added copyright footer '©2025 PREDICT MORE'"
 echo "- Improved error handling for authentication"
 echo ""
 echo "🚀 Your Aviator Predictor App is ready!"

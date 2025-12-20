@@ -482,19 +482,16 @@ function showNotification(message, type = 'success') {
 
 // Generate win notifications
 function generateWinNotifications() {
-    // Generate random phone number with +254 prefix and random last 3 digits
+    // Generate random phone number with +254xxx prefix and random last 3 digits
     const randomSuffix = Math.floor(Math.random() * 900) + 100;
-    const phoneNumber = `+254....${randomSuffix}`;
+    const phoneNumber = `+254xxx${randomSuffix}`;
     
     // Generate random win amount
     const winAmounts = [250, 500, 750, 1000, 1500, 2000, 2500, 3000, 5000];
     const randomAmount = winAmounts[Math.floor(Math.random() * winAmounts.length)];
     
-    // Generate random crash multiplier
-    const crashMultiplier = (1.5 + Math.random() * 4).toFixed(2);
-    
     // Show notification
-    showNotification(`${phoneNumber} won KSH ${randomAmount} and crashed out at ${crashMultiplier}x`, 'success');
+    showNotification(`${phoneNumber} won KSH ${randomAmount}`, 'success');
 }
 
 // Update time
@@ -552,10 +549,14 @@ function generateLivePayments() {
 
 // Add live payment to list
 function addLivePayment(phone, amount) {
+    // Generate random last 3 digits for phone number
+    const randomSuffix = Math.floor(Math.random() * 900) + 100;
+    const formattedPhone = `+254xxx${randomSuffix}`;
+    
     const paymentItem = document.createElement('div');
     paymentItem.className = 'live-payment-item';
     paymentItem.innerHTML = `
-        <span class="phone">+254${phone}</span>
+        <span class="phone">${formattedPhone}</span>
         <span class="amount">${amount} KSH</span>
     `;
     

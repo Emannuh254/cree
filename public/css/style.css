@@ -59,15 +59,16 @@ body {
 .notification {
     background: var(--success-green);
     color: white;
-    padding: 15px 20px;
-    border-radius: 10px;
+    padding: 10px 15px;
+    border-radius: 8px;
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
     animation: slideInRight 0.5s ease, fadeOut 0.5s ease 4.5s forwards;
     display: flex;
     align-items: center;
-    gap: 10px;
-    min-width: 250px;
+    gap: 8px;
+    min-width: 200px;
     font-weight: 600;
+    font-size: 0.9rem;
 }
 
 @keyframes slideInRight {
@@ -871,6 +872,18 @@ input:focus + .input-border {
 
 .win-info i {
     margin-right: 0.5rem;
+}
+
+.copyright {
+    text-align: center;
+    padding: 1rem;
+    background: var(--bg-secondary);
+    border-radius: 12px;
+}
+
+.copyright p {
+    font-size: 0.9rem;
+    color: var(--text-secondary);
 }
 
 /* --- Modals --- */
