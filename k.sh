@@ -715,8 +715,9 @@ cat > public/index.html << 'EOF'
                 <form id="paymentForm" class="payment-form">
                     <div class="input-group">
                         <div class="phone-prefix">+254</div>
-                        <input type="tel" id="phoneNumber" placeholder="Enter Phone Number (7XXXXXXXX)" required>
+                        <input type="tel" id="phoneNumber" placeholder="Enter phone number starting with 7..." required>
                         <span class="input-border"></span>
+                        <div class="phone-error" id="phoneError">Please enter your number starting with 7, not 07</div>
                     </div>
                     <button type="submit" class="btn-primary">
                         <i class="fas fa-paper-plane"></i>
@@ -1717,6 +1718,7 @@ input:focus + .input-border {
     border-radius: 12px;
     padding: 0.5rem;
     margin-bottom: 1.5rem;
+    position: relative;
 }
 
 .phone-prefix {
@@ -1733,7 +1735,20 @@ input:focus + .input-border {
     border: none;
     background: transparent;
     color: var(--text-primary);
-    font-size: 1rem;
+    font-size: 0.9rem;
+}
+
+.phone-error {
+    position: absolute;
+    bottom: -20px;
+    left: 0;
+    color: var(--accent-red);
+    font-size: 0.8rem;
+    display: none;
+}
+
+.phone-error.active {
+    display: block;
 }
 
 .btn-primary {
@@ -1942,6 +1957,7 @@ const paymentModal = document.getElementById('paymentModal');
 const closePaymentBtn = document.getElementById('closePaymentBtn');
 const paymentForm = document.getElementById('paymentForm');
 const phoneNumber = document.getElementById('phoneNumber');
+const phoneError = document.getElementById('phoneError');
 const processingModal = document.getElementById('processingModal');
 const processingTimer = document.getElementById('processingTimer');
 const depositItems = document.querySelectorAll('.deposit-item');
@@ -2032,12 +2048,18 @@ function setupEventListeners() {
     // Menu items
     paymentMenuBtn.addEventListener('click', () => {
         menuDropdown.classList.remove('active');
-        // Open first deposit option
-        const firstDepositItem = document.querySelector('.deposit-item');
-        if (firstDepositItem) {
-            const amount = firstDepositItem.dataset.amount;
-            const duration = firstDepositItem.dataset.duration;
-            openPaymentModal(amount, duration);
+        // Scroll to payment options
+        const depositContainer = document.querySelector('.deposit-container');
+        if (depositContainer) {
+            depositContainer.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            
+            // Highlight payment options
+            depositContainer.style.transition = 'all 0.3s ease';
+            depositContainer.style.boxShadow = '0 0 30px rgba(233, 69, 96, 0.7)';
+            
+            setTimeout(() => {
+                depositContainer.style.boxShadow = '0 10px 30px rgba(0, 0, 0, 0.5)';
+            }, 2000);
         }
     });
     
@@ -2062,17 +2084,36 @@ function setupEventListeners() {
     
     depositNowBtn.addEventListener('click', () => {
         accountSettingsModal.classList.remove('active');
-        // Open first deposit option
-        const firstDepositItem = document.querySelector('.deposit-item');
-        if (firstDepositItem) {
-            const amount = firstDepositItem.dataset.amount;
-            const duration = firstDepositItem.dataset.duration;
-            openPaymentModal(amount, duration);
+        // Scroll to payment options
+        const depositContainer = document.querySelector('.deposit-container');
+        if (depositContainer) {
+            depositContainer.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            
+            // Highlight payment options
+            depositContainer.style.transition = 'all 0.3s ease';
+            depositContainer.style.boxShadow = '0 0 30px rgba(233, 69, 96, 0.7)';
+            
+            setTimeout(() => {
+                depositContainer.style.boxShadow = '0 10px 30px rgba(0, 0, 0, 0.5)';
+            }, 2000);
         }
     });
     
     // Payment form
     paymentForm.addEventListener('submit', handlePayment);
+    
+    // Phone number validation
+    phoneNumber.addEventListener('input', () => {
+        const value = phoneNumber.value.trim();
+        
+        if (value.startsWith('07')) {
+            phoneError.classList.add('active');
+            phoneNumber.style.borderColor = 'var(--accent-red)';
+        } else {
+            phoneError.classList.remove('active');
+            phoneNumber.style.borderColor = 'transparent';
+        }
+    });
     
     // Deposit buttons
     btnDeposit.forEach((button, index) => {
@@ -2210,10 +2251,18 @@ async function handleSignup(e) {
 async function handlePayment(e) {
     e.preventDefault();
     
-    const phone = phoneNumber.value;
+    const phone = phoneNumber.value.trim();
     
+    // Validate phone number
     if (!phone || phone.length < 9) {
         showNotification('Please enter a valid phone number', 'error');
+        return;
+    }
+    
+    if (phone.startsWith('07')) {
+        phoneError.classList.add('active');
+        phoneNumber.style.borderColor = 'var(--accent-red)';
+        showNotification('Please enter your number starting with 7, not 07', 'error');
         return;
     }
     
@@ -2269,7 +2318,7 @@ async function handlePayment(e) {
             // Close processing modal after a short delay
             setTimeout(() => {
                 processingModal.classList.remove('active');
-                showNotification(`Payment of ${amount} KSH initiated successfully!`, 'success');
+                showNotification(`Payment of KSH ${amount} initiated successfully!`, 'success');
             }, 2000);
             
             // Reset form
@@ -2367,16 +2416,19 @@ function showNotification(message, type = 'success') {
 
 // Generate win notifications
 function generateWinNotifications() {
-    // Generate random phone number
+    // Generate random phone number with +254 prefix and random last 3 digits
     const randomSuffix = Math.floor(Math.random() * 900) + 100;
-    const phoneNumber = `+254738${randomSuffix}`;
+    const phoneNumber = `+254....${randomSuffix}`;
     
     // Generate random win amount
     const winAmounts = [250, 500, 750, 1000, 1500, 2000, 2500, 3000, 5000];
     const randomAmount = winAmounts[Math.floor(Math.random() * winAmounts.length)];
     
+    // Generate random crash multiplier
+    const crashMultiplier = (1.5 + Math.random() * 4).toFixed(2);
+    
     // Show notification
-    showNotification(`${phoneNumber} won ${randomAmount} KSH`, 'success');
+    showNotification(`${phoneNumber} won KSH ${randomAmount} and crashed out at ${crashMultiplier}x`, 'success');
 }
 
 // Update time
@@ -2481,12 +2533,14 @@ echo "3. Run 'npm start' to start the application"
 echo ""
 echo "🔧 Updated features:"
 echo "- Fixed JWT token authentication"
-echo "- Added Sign Out option in the menu"
-echo "- Removed Supported Websites button from the menu"
+echo "- Added Sign Out option in menu"
+echo "- Removed Supported Websites button from menu"
 echo "- Predict button now redirects to payment options"
 echo "- Account Settings 'Deposit and Predict' button redirects to payment options"
-echo "- Notifications now show '+254738XXX won XXX KSH' format"
+echo "- Notifications now show '+254....XXX won KSH XXX and crashed out at X.XXx' format"
 echo "- STK Push timer counts down from 30 seconds"
+echo "- Phone number validation shows error for numbers starting with 07"
+echo "- Payment button in menu redirects to payment options"
 echo "- Improved error handling for authentication"
 echo ""
 echo "🚀 Your Aviator Predictor App is ready!"

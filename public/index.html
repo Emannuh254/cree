@@ -372,8 +372,9 @@
                 <form id="paymentForm" class="payment-form">
                     <div class="input-group">
                         <div class="phone-prefix">+254</div>
-                        <input type="tel" id="phoneNumber" placeholder="Enter Phone Number (7XXXXXXXX)" required>
+                        <input type="tel" id="phoneNumber" placeholder="Enter phone number starting with 7..." required>
                         <span class="input-border"></span>
+                        <div class="phone-error" id="phoneError">Please enter your number starting with 7, not 07</div>
                     </div>
                     <button type="submit" class="btn-primary">
                         <i class="fas fa-paper-plane"></i>
