@@ -762,17 +762,10 @@ input:focus + .input-border {
 }
 
 .stat-value {
-    font-size: 1.5rem;
+    font-size: 1.8rem;
     font-weight: 700;
-    margin-bottom: 0.5rem;
-}
-
-.stat-value:nth-child(odd) {
     color: var(--accent-red);
-}
-
-.stat-value:nth-child(even) {
-    color: var(--success-green);
+    margin-bottom: 0.5rem;
 }
 
 .stat-label {
@@ -783,8 +776,7 @@ input:focus + .input-border {
 .footer-info {
     display: flex;
     flex-direction: column;
-    gap: 1rem;
-    padding: 1.5rem;
+    gap: 1.5rem;
 }
 
 .betting-links h3 {
@@ -796,7 +788,7 @@ input:focus + .input-border {
 
 .links-container {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
     gap: 1rem;
 }
 
@@ -810,27 +802,30 @@ input:focus + .input-border {
     color: var(--text-primary);
     text-decoration: none;
     transition: all 0.3s ease;
+    font-size: 0.9rem;
 }
 
 .betting-link:hover {
     background: var(--accent-red);
-    color: var(--text-primary);
     transform: translateY(-3px);
+    box-shadow: 0 5px 15px rgba(233, 69, 96, 0.3);
 }
 
 .win-info {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    color: var(--text-primary);
+    text-align: center;
+    padding: 1rem;
+    background: var(--bg-secondary);
+    border-radius: 12px;
+}
+
+.win-info p {
+    font-size: 1.1rem;
+    color: var(--accent-gold);
     font-weight: 600;
-    margin-top: 1rem;
 }
 
 .win-info i {
-    color: var(--accent-gold);
-    font-size: 1.2rem;
+    margin-right: 0.5rem;
 }
 
 /* --- Modals --- */
@@ -841,39 +836,34 @@ input:focus + .input-border {
     left: 0;
     width: 100%;
     height: 100%;
-    background-color: rgba(0, 0, 0, 0.8);
+    background: rgba(0, 0, 0, 0.8);
     z-index: 1000;
     align-items: center;
     justify-content: center;
-    backdrop-filter: blur(5px);
 }
 
-.modal.active { display: flex; }
+.modal.active {
+    display: flex;
+}
 
 .modal-content {
     background: var(--bg-card);
     border-radius: 20px;
+    padding: 2rem;
     width: 90%;
     max-width: 500px;
-    max-height: 80vh;
-    overflow-y: auto;
-    box-shadow: 0 20px 50px var(--shadow-color);
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
     animation: modalSlideIn 0.3s ease;
-}
-
-.processing-content {
-    text-align: center;
-    padding: 2rem;
 }
 
 @keyframes modalSlideIn {
     from {
         opacity: 0;
-        transform: scale(0.9) translateY(20px);
+        transform: translateY(-30px);
     }
     to {
         opacity: 1;
-        transform: scale(1) translateY(0);
+        transform: translateY(0);
     }
 }
 
@@ -881,8 +871,7 @@ input:focus + .input-border {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    padding: 1.5rem;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    margin-bottom: 1.5rem;
 }
 
 .modal-header h2 {
@@ -891,114 +880,30 @@ input:focus + .input-border {
 }
 
 .btn-close {
-    background: none;
-    border: none;
-    color: var(--text-secondary);
-    font-size: 1.5rem;
-    cursor: pointer;
-    transition: all 0.3s ease;
-    width: 35px;
-    height: 35px;
+    width: 40px;
+    height: 40px;
     border-radius: 50%;
+    border: none;
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
     display: flex;
     align-items: center;
     justify-content: center;
-}
-
-.btn-close:hover { 
-    color: var(--accent-red);
-    background: rgba(233, 69, 96, 0.1);
-}
-
-/* Account Settings Modal */
-.settings-content {
-    padding: 1.5rem;
-}
-
-.settings-item {
-    margin-bottom: 1.5rem;
-}
-
-.settings-item h3 {
-    font-size: 1.1rem;
-    color: var(--text-primary);
-    margin-bottom: 0.5rem;
-}
-
-.settings-item p {
-    color: var(--text-secondary);
-    font-size: 1rem;
-}
-
-.prediction-amount {
-    color: var(--success-green);
-    font-weight: 600;
-    font-size: 1.2rem;
-}
-
-.deposit-now-btn {
-    width: 100%;
-    padding: 1rem;
-    border: none;
-    border-radius: 12px;
-    background: transparent;
-    color: var(--success-green);
-    font-size: 0.9rem;
-    font-weight: 600;
     cursor: pointer;
     transition: all 0.3s ease;
-    text-align: center;
 }
 
-.deposit-now-btn:hover {
-    background: rgba(76, 175, 80, 0.1);
-}
-
-/* Supported Websites Modal */
-.websites-content {
-    padding: 1.5rem;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-    gap: 1rem;
-}
-
-.website-item {
-    text-align: center;
-}
-
-.website-item a {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.5rem;
-    text-decoration: none;
+.btn-close:hover {
+    background: var(--accent-red);
     color: var(--text-primary);
-    transition: all 0.3s ease;
-}
-
-.website-item a:hover {
-    transform: translateY(-5px);
-}
-
-.website-item img {
-    width: 80px;
-    height: 80px;
-    border-radius: 50%;
-    object-fit: cover;
-    border: 2px solid var(--accent-red);
-}
-
-.website-item span {
-    font-size: 0.9rem;
 }
 
 .payment-details {
-    padding: 1.5rem;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    margin-bottom: 1.5rem;
 }
 
 .payment-details p {
-    margin-bottom: 0.8rem;
+    margin-bottom: 0.5rem;
     font-size: 1.1rem;
 }
 
@@ -1007,34 +912,41 @@ input:focus + .input-border {
     font-weight: 600;
 }
 
-.payment-form {
-    padding: 1.5rem;
+.payment-form .input-group {
+    display: flex;
+    align-items: center;
+    background: var(--bg-secondary);
+    border-radius: 12px;
+    padding: 0.5rem;
+    margin-bottom: 1.5rem;
 }
 
 .phone-prefix {
-    position: absolute;
-    left: 1.2rem;
-    top: 50%;
-    transform: translateY(-50%);
-    color: var(--text-primary);
-    font-size: 1.1rem;
+    padding: 0 1rem;
+    color: var(--text-secondary);
     font-weight: 600;
-    z-index: 1;
+    border-right: 1px solid var(--border-color);
+    margin-right: 0.5rem;
 }
 
-#phoneNumber {
-    padding-left: 4.5rem;
+.payment-form input {
+    flex: 1;
+    padding: 0.8rem;
+    border: none;
+    background: transparent;
+    color: var(--text-primary);
+    font-size: 1rem;
 }
 
 .btn-primary {
     width: 100%;
-    padding: 1.3rem;
+    padding: 1rem;
     border: none;
-    border-radius: 16px;
+    border-radius: 12px;
     background: var(--gradient-primary);
     color: var(--text-primary);
     font-size: 1.1rem;
-    font-weight: 700;
+    font-weight: 600;
     cursor: pointer;
     transition: all 0.3s ease;
     display: flex;
@@ -1048,18 +960,28 @@ input:focus + .input-border {
     box-shadow: 0 10px 25px rgba(233, 69, 96, 0.4);
 }
 
+.processing-content {
+    text-align: center;
+    max-width: 400px;
+}
+
 .processing-animation {
     margin-bottom: 1.5rem;
 }
 
-.processing-animation .spinner {
+.spinner {
     width: 60px;
     height: 60px;
-    border: 5px solid rgba(255, 255, 255, 0.1);
+    border: 4px solid var(--bg-secondary);
+    border-top: 4px solid var(--accent-red);
     border-radius: 50%;
-    border-top-color: var(--accent-red);
-    animation: spin 1s ease-in-out infinite;
+    animation: spin 1s linear infinite;
     margin: 0 auto;
+}
+
+@keyframes spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
 }
 
 .processing-content h2 {
@@ -1080,21 +1002,56 @@ input:focus + .input-border {
     color: var(--accent-red);
 }
 
-/* --- Animations & Responsive --- */
-@keyframes fadeIn {
-    from { opacity: 0; transform: translateY(10px); }
-    to { opacity: 1; transform: translateY(0); }
+.settings-content {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
 }
 
-@keyframes spin {
-    to { transform: rotate(360deg); }
+.settings-item {
+    padding: 1rem;
+    background: var(--bg-secondary);
+    border-radius: 12px;
 }
 
-/* Mobile Responsive Design */
+.settings-item h3 {
+    font-size: 1rem;
+    color: var(--text-secondary);
+    margin-bottom: 0.5rem;
+}
+
+.settings-item p {
+    font-size: 1.1rem;
+    color: var(--text-primary);
+}
+
+.prediction-amount {
+    color: var(--success-green) !important;
+    font-weight: 600;
+}
+
+.deposit-now-btn {
+    width: 100%;
+    padding: 1rem;
+    border: none;
+    border-radius: 12px;
+    background: var(--gradient-primary);
+    color: var(--text-primary);
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+}
+
+.deposit-now-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 25px rgba(233, 69, 96, 0.4);
+}
+
+/* --- Responsive Design --- */
 @media (max-width: 768px) {
     .auth-content {
         padding: 2rem 1.5rem;
-        margin: 1rem;
     }
     
     .aviator-logo {
@@ -1104,6 +1061,28 @@ input:focus + .input-border {
     
     .logo-text h1 {
         font-size: 2rem;
+    }
+    
+    .dashboard-header h1 {
+        font-size: 1.4rem;
+    }
+    
+    .stats-container {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .links-container {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .modal-content {
+        padding: 1.5rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .auth-content {
+        padding: 1.5rem 1rem;
     }
     
     .btn-predict {
@@ -1116,91 +1095,11 @@ input:focus + .input-border {
         font-size: 1.5rem;
     }
     
-    .modal-content {
-        width: 95%;
-        margin: 1rem;
-    }
-    
-    .dashboard-header {
-        padding: 1rem;
-    }
-    
-    .dashboard-header h1 {
-        font-size: 1.5rem;
-    }
-    
-    .btn-icon {
-        width: 40px;
-        height: 40px;
-    }
-    
     .stats-container {
-        grid-template-columns: repeat(2, 1fr);
+        grid-template-columns: 1fr;
     }
     
     .links-container {
         grid-template-columns: 1fr;
     }
-    
-    .websites-content {
-        grid-template-columns: repeat(2, 1fr);
-    }
-}
-
-@media (max-width: 480px) {
-    .auth-content {
-        padding: 1.5rem;
-    }
-    
-    .logo-text h1 {
-        font-size: 1.8rem;
-    }
-    
-    .logo-text span {
-        font-size: 1rem;
-    }
-    
-    .tab-btn {
-        font-size: 0.85rem;
-        padding: 0.8rem;
-    }
-    
-    input {
-        padding: 1rem 1rem 1rem 3rem;
-        font-size: 0.95rem;
-    }
-    
-    .btn-auth {
-        padding: 1.1rem;
-        font-size: 1rem;
-    }
-    
-    .deposit-item {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 1rem;
-    }
-    
-    .btn-deposit {
-        align-self: flex-end;
-    }
-    
-    .stats-container {
-        grid-template-columns: 1fr;
-    }
-    
-    .websites-content {
-        grid-template-columns: 1fr;
-    }
-}
-
-/* Loading Spinner */
-.spinner {
-    display: inline-block;
-    width: 20px;
-    height: 20px;
-    border: 3px solid rgba(255, 255, 255, 0.3);
-    border-radius: 50%;
-    border-top-color: white;
-    animation: spin 1s ease-in-out infinite;
 }
