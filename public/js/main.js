@@ -1,6 +1,7 @@
 // Global variables
 let currentUser = null;
 let authToken = null;
+let stkPushTimer = null;
 
 // DOM elements
 const authScreen = document.getElementById('authScreen');
@@ -43,6 +44,7 @@ const accountSettingsModal = document.getElementById('accountSettingsModal');
 const closeSettingsBtn = document.getElementById('closeSettingsBtn');
 const settingsEmail = document.getElementById('settingsEmail');
 const depositNowBtn = document.getElementById('depositNowBtn');
+const notificationContainer = document.getElementById('notificationContainer');
 
 // Initialize app
 document.addEventListener('DOMContentLoaded', () => {
@@ -74,6 +76,10 @@ document.addEventListener('DOMContentLoaded', () => {
     // Generate ticker content
     generateTickerContent();
     setInterval(generateTickerContent, 20000);
+    
+    // Generate win notifications
+    generateWinNotifications();
+    setInterval(generateWinNotifications, 15000);
 });
 
 // Set up event listeners
@@ -107,7 +113,13 @@ function setupEventListeners() {
     // Menu items
     paymentMenuBtn.addEventListener('click', () => {
         menuDropdown.classList.remove('active');
-        // Payment modal will be opened by deposit buttons
+        // Open first deposit option
+        const firstDepositItem = document.querySelector('.deposit-item');
+        if (firstDepositItem) {
+            const amount = firstDepositItem.dataset.amount;
+            const duration = firstDepositItem.dataset.duration;
+            openPaymentModal(amount, duration);
+        }
     });
     
     accountSettingsBtn.addEventListener('click', () => {
@@ -153,9 +165,24 @@ function setupEventListeners() {
         });
     });
     
-    // Predict button
+    // Predict button - redirect to payment options
     predictBtn.addEventListener('click', () => {
-        showAuthMessage('Prediction feature coming soon!', 'success');
+        // Scroll to payment options
+        const depositContainer = document.querySelector('.deposit-container');
+        if (depositContainer) {
+            depositContainer.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            
+            // Highlight payment options
+            depositContainer.style.transition = 'all 0.3s ease';
+            depositContainer.style.boxShadow = '0 0 30px rgba(233, 69, 96, 0.7)';
+            
+            setTimeout(() => {
+                depositContainer.style.boxShadow = '0 10px 30px rgba(0, 0, 0, 0.5)';
+            }, 2000);
+        }
+        
+        // Show notification
+        showNotification('Please make a deposit to start predicting', 'info');
     });
     
     // Close modals when clicking outside
@@ -165,6 +192,13 @@ function setupEventListeners() {
         }
         if (e.target === accountSettingsModal) {
             accountSettingsModal.classList.remove('active');
+        }
+        if (e.target === processingModal) {
+            processingModal.classList.remove('active');
+            if (stkPushTimer) {
+                clearInterval(stkPushTimer);
+                stkPushTimer = null;
+            }
         }
     });
 }
@@ -260,7 +294,7 @@ async function handlePayment(e) {
     const phone = phoneNumber.value;
     
     if (!phone || phone.length < 9) {
-        showAuthMessage('Please enter a valid phone number', 'error');
+        showNotification('Please enter a valid phone number', 'error');
         return;
     }
     
@@ -274,16 +308,19 @@ async function handlePayment(e) {
     // Show processing modal
     processingModal.classList.add('active');
     
-    // Start countdown timer
+    // Start countdown timer from 30 seconds
     let timeLeft = 30;
-    const timerInterval = setInterval(() => {
+    processingTimer.textContent = timeLeft;
+    
+    stkPushTimer = setInterval(() => {
         timeLeft--;
         processingTimer.textContent = timeLeft;
         
         if (timeLeft <= 0) {
-            clearInterval(timerInterval);
+            clearInterval(stkPushTimer);
+            stkPushTimer = null;
             processingModal.classList.remove('active');
-            showAuthMessage('Payment timed out. Please try again.', 'error');
+            showNotification('Payment timed out. Please try again.', 'error');
         }
     }, 1000);
     
@@ -301,29 +338,35 @@ async function handlePayment(e) {
         const data = await response.json();
         
         // Clear timer
-        clearInterval(timerInterval);
+        if (stkPushTimer) {
+            clearInterval(stkPushTimer);
+            stkPushTimer = null;
+        }
         
         if (data.success) {
             // Add to live payments
             addLivePayment(phone, amount);
             
-            // Close processing modal
-            processingModal.classList.remove('active');
-            
-            // Show success message
-            showAuthMessage(`Payment of ${amount} KSH initiated successfully!`, 'success');
+            // Close processing modal after a short delay
+            setTimeout(() => {
+                processingModal.classList.remove('active');
+                showNotification(`Payment of ${amount} KSH initiated successfully!`, 'success');
+            }, 2000);
             
             // Reset form
             paymentForm.reset();
         } else {
             processingModal.classList.remove('active');
-            showAuthMessage(data.message, 'error');
+            showNotification(data.message, 'error');
         }
     } catch (error) {
         console.error('Payment error:', error);
-        clearInterval(timerInterval);
+        if (stkPushTimer) {
+            clearInterval(stkPushTimer);
+            stkPushTimer = null;
+        }
         processingModal.classList.remove('active');
-        showAuthMessage('Payment failed. Please try again.', 'error');
+        showNotification('Payment failed. Please try again.', 'error');
     }
 }
 
@@ -377,6 +420,44 @@ function showAuthMessage(message, type) {
 // Hide auth message
 function hideAuthMessage() {
     authMessage.style.display = 'none';
+}
+
+// Show notification
+function showNotification(message, type = 'success') {
+    const notification = document.createElement('div');
+    notification.className = 'notification';
+    
+    if (type === 'error') {
+        notification.style.background = 'var(--accent-red)';
+    } else if (type === 'info') {
+        notification.style.background = 'var(--accent-gold)';
+    }
+    
+    notification.innerHTML = `
+        <i class="fas fa-${type === 'success' ? 'check-circle' : type === 'error' ? 'exclamation-circle' : 'info-circle'}"></i>
+        <span>${message}</span>
+    `;
+    
+    notificationContainer.appendChild(notification);
+    
+    // Remove notification after 5 seconds
+    setTimeout(() => {
+        notification.remove();
+    }, 5000);
+}
+
+// Generate win notifications
+function generateWinNotifications() {
+    // Generate random phone number
+    const randomSuffix = Math.floor(Math.random() * 900) + 100;
+    const phoneNumber = `+254738${randomSuffix}`;
+    
+    // Generate random win amount
+    const winAmounts = [250, 500, 750, 1000, 1500, 2000, 2500, 3000, 5000];
+    const randomAmount = winAmounts[Math.floor(Math.random() * winAmounts.length)];
+    
+    // Show notification
+    showNotification(`${phoneNumber} won ${randomAmount} KSH`, 'success');
 }
 
 // Update time
