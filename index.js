@@ -175,66 +175,61 @@ app.post('/api/login', async (req, res) => {
 // Lipana STK Push
 app.post('/api/stk-push', authenticateToken, async (req, res) => {
     const { phoneNumber, amount } = req.body;
-    const phone = '+254' + phoneNumber;
-    
+    const phone = phoneNumber.startsWith('254') ? phoneNumber : '254' + phoneNumber;
+
     logger('info', 'STK Push attempt', { userId: req.user.id, phone, amount });
-    
+
     if (!phoneNumber) {
         logger('warn', 'STK Push missing phone number');
         return res.status(400).json({ success: false, message: 'Phone number is required' });
     }
-    
+
     if (!amount || amount <= 0) {
         logger('warn', 'STK Push invalid amount', { amount });
         return res.status(400).json({ success: false, message: 'Valid amount is required' });
     }
-    
-    if (!process.env.LIPANA_SECRET_KEY) {
-        logger('error', 'STK Push missing Lipana secret key');
-        return res.status(500).json({ success: false, message: 'Server is not configured for payments.' });
+
+    if (!process.env.LIPWA_SECRET_KEY || !process.env.LIPWA_CHANNEL_ID) {
+        logger('error', 'STK Push missing Lipwa configuration');
+        return res.status(500).json({ success: false, message: 'Payment configuration is missing.' });
     }
-    
+
     try {
         const response = await axios.post(
-            'https://api.lipana.dev/v1/transactions/push-stk',
-            { phone: phone, amount: parseInt(amount, 10) },
+            'https://pay.lipwa.app/api/payments',
+            {
+                phone_number: phone,
+                amount: parseInt(amount, 10),
+                channel_id: process.env.LIPWA_CHANNEL_ID,
+                callback_url: process.env.LIPWA_CALLBACK_URL || 'https://yourdomain.com/callback',
+                api_ref: { userId: req.user.id, email: req.user.email }
+            },
             {
                 headers: {
-                    'x-api-key': process.env.LIPANA_SECRET_KEY,
+                    Authorization: `Bearer ${process.env.LIPWA_SECRET_KEY}`,
                     'Content-Type': 'application/json'
                 }
             }
         );
+
         logger('info', 'STK Push successful', { phone, amount, response: response.data });
         res.status(200).json({ success: true, data: response.data });
     } catch (error) {
         logger('error', 'STK Push error', { error: error.message, response: error.response?.data });
-        
-        // Provide more specific error messages based on the response
+
         let errorMessage = 'Failed to initiate payment. Please try again.';
-        
-        if (error.response) {
-            // The request was made and the server responded with a status code
-            // that falls out of the range of 2xx
-            if (error.response.data && error.response.data.message) {
-                errorMessage = error.response.data.message;
-            } else if (error.response.status === 400) {
-                errorMessage = 'Invalid phone number or amount. Please check your details and try again.';
-            } else if (error.response.status === 401) {
-                errorMessage = 'Payment service authentication failed. Please contact support.';
-            } else if (error.response.status === 403) {
-                errorMessage = 'Payment service access forbidden. Please contact support.';
-            } else if (error.response.status >= 500) {
-                errorMessage = 'Payment service is currently unavailable. Please try again later.';
-            }
-        } else if (error.request) {
-            // The request was made but no response was received
-            errorMessage = 'Could not connect to payment service. Please check your internet connection and try again.';
+        if (error.response?.data?.message) {
+            errorMessage = error.response.data.message;
+        } else if (error.response?.status === 401) {
+            errorMessage = 'Payment service authentication failed. Check your API key.';
+        } else if (error.response?.status === 400) {
+            errorMessage = 'Invalid phone number or amount.';
         }
-        
+
         res.status(500).json({ success: false, message: errorMessage });
     }
 });
+
 
 // Serve the main HTML file for any other route
 app.get('*', (req, res) => {
