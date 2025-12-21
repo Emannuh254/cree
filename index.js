@@ -45,9 +45,12 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Database connection with error handling
+// Database connection with error handling - FIXED with explicit SSL
 const pool = new Pool({
     connectionString: process.env.DATABASE_URL,
+    ssl: {
+        rejectUnauthorized: false // Required for Neon
+    }
 });
 
 // Test database connection
