@@ -359,15 +359,16 @@ async function handlePayment(e) {
     }, 1000);
     
     try {
-        // Send payment request with proper authorization header
-        const response = await fetch('/api/stk-push', {
+        const response = await fetch('/api/paystack-pay', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'Authorization': `Bearer ${authToken}` // Fixed: Properly format the authorization header
+                'Authorization': `Bearer ${authToken}`
             },
-            body: JSON.stringify({ phoneNumber: phone, amount })
+            body: JSON.stringify({ amount })
         });
+
+
         
         const data = await response.json();
         
