@@ -38,3 +38,7 @@
 {"timestamp":"2025-12-23T11:51:46.070Z","level":"info","message":"Paystack initialized successfully","data":{"reference":"a21qfjg5ku"}}
 {"timestamp":"2025-12-23T11:52:13.662Z","level":"info","message":"SIGINT received, shutting down gracefully","data":null}
 {"timestamp":"2025-12-23T11:52:13.664Z","level":"info","message":"Server closed","data":null}
+{"timestamp":"2025-12-23T12:34:18.341Z","level":"info","message":"Server started successfully","data":{"port":"3009","environment":"development","node_version":"v20.19.5"}}
+{"timestamp":"2025-12-23T12:34:19.924Z","level":"info","message":"Database connected successfully","data":null}
+{"timestamp":"2025-12-23T12:34:23.519Z","level":"info","message":"SIGINT received, shutting down gracefully","data":null}
+{"timestamp":"2025-12-23T12:34:23.521Z","level":"info","message":"Server closed","data":null}
